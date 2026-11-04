@@ -9,7 +9,7 @@
 # KLEM_RESTAURAR_EN: restaurar en otra carpeta (lo usan las pruebas; asi no se toca el servicio real).
 set -euo pipefail
 KLEM="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PY="$KLEM/.venv/bin/python"
+PY="$KLEM/.venv/bin/python"; [ -x "$PY" ] || PY="$(command -v python3)"   # sin venv (p. ej. en las pruebas de GitHub)
 RESPALDOS="${KLEM_RESPALDOS:-/mnt/d/IA/respaldos-klem}"
 
 MODO=ver; D=""
