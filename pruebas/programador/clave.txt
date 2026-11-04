@@ -1,0 +1,23 @@
+Modelo A = Qwen3.6 35B A3B   (probado 2026-10-11 04:28)
+Modelo B = Gemma 4 26B (normal)   (probado 2026-10-11 04:30)
+Modelo C = Bonsai 2 27B original   (probado 2026-10-11 04:18)
+Modelo D = Qwen3-Coder 30B   (probado 2026-10-11 04:20)
+
+Tiempos por pregunta:
+
+letra modelo                pregunta segundos tokens  tps fin   
+----- ------                -------- -------- ------  --- ---   
+A     Qwen3.6 35B A3B              1     89.4   2209 25.5 stop  
+A     Qwen3.6 35B A3B              2    236.5   6000 25.5 length
+A     Qwen3.6 35B A3B              3    130.7   3346 25.8 stop  
+B     Gemma 4 26B (normal)         1     40.2   1455 39.2 stop  
+B     Gemma 4 26B (normal)         2     52.3   2006 39.3 stop  
+B     Gemma 4 26B (normal)         3     41.1   1508 37.8 stop  
+C     Bonsai 2 27B original        1     83.3   4283 51.8 stop  
+C     Bonsai 2 27B original        2    117.9   6000 51.1 length
+C     Bonsai 2 27B original        3     64.3   3297 51.7 stop  
+D     Qwen3-Coder 30B              1     26.1    649 28.9 stop  
+D     Qwen3-Coder 30B              2      6.7    151 29.2 stop  
+D     Qwen3-Coder 30B              3     18.6    517 29.8 stop  
+
+

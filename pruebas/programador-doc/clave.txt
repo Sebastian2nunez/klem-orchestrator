@@ -1,0 +1,37 @@
+Modelo A = Qwen3.6 35B A3B   (probado 2026-10-11 16:53)
+Modelo B = Gemma 4 26B (normal)   (probado 2026-10-11 17:01)
+Modelo C = Strata Qwen3.8 Coder   (probado 2026-10-11 17:28)
+Modelo D = Tiel-Coder-35B-A3B-MTP-UD-Q5_K_XL   (probado 2026-10-15 01:19)
+Modelo E = Bonsai 2 27B original   (probado 2026-10-11 16:44)
+Modelo F = Qwen3-Coder 30B   (probado 2026-10-11 16:47)
+
+Tiempos por pregunta:
+
+letra modelo                            pregunta segundos tokens  tps fin       
+----- ------                            -------- -------- ------  --- ---       
+A     Qwen3.6 35B A3B                          1     75.8   1461 25.7 stop      
+A     Qwen3.6 35B A3B                          2     66.2   1291 25.6 stop      
+A     Qwen3.6 35B A3B                          3     93.8   1832 25.4 stop      
+A     Qwen3.6 35B A3B                          4    107.5   2207 25.4 stop      
+B     Gemma 4 26B (normal)                     1     88.4   2622 35.5 stop      
+B     Gemma 4 26B (normal)                     2    119.6   3960 37.2 stop      
+B     Gemma 4 26B (normal)                     3     99.8   3360 36.6 stop      
+B     Gemma 4 26B (normal)                     4    118.3   3850 37.4 stop      
+C     Strata Qwen3.8 Coder                     1      161   2694 23.2 stop      
+C     Strata Qwen3.8 Coder                     2    178.3   3778 27.6 tool_calls
+C     Strata Qwen3.8 Coder                     3      153   2996 25.9 stop      
+C     Strata Qwen3.8 Coder                     4    409.7   9143 24.9 tool_calls
+D     Tiel-Coder-35B-A3B-MTP-UD-Q5_K_XL        1     46.2    952   33 stop      
+D     Tiel-Coder-35B-A3B-MTP-UD-Q5_K_XL        2     40.1    936 33.4 stop      
+D     Tiel-Coder-35B-A3B-MTP-UD-Q5_K_XL        3     51.4   1299 33.3 stop      
+D     Tiel-Coder-35B-A3B-MTP-UD-Q5_K_XL        4    216.1   5946 33.3 stop      
+E     Bonsai 2 27B original                    1       86   3538 44.9 stop      
+E     Bonsai 2 27B original                    2     99.9   4210 45.5 stop      
+E     Bonsai 2 27B original                    3    204.1   8640 45.1 stop      
+E     Bonsai 2 27B original                    4    303.9  11645   41 stop      
+F     Qwen3-Coder 30B                          1     41.4    684 28.7 stop      
+F     Qwen3-Coder 30B                          2     41.3    815 28.5 stop      
+F     Qwen3-Coder 30B                          3       48   1030 29.5 stop      
+F     Qwen3-Coder 30B                          4     68.4   1502 28.4 stop      
+
+

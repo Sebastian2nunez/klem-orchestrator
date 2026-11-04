@@ -1,0 +1,13 @@
+Eres el arquitecto de este proyecto. Quiero que el programa permita: agregar ejercicios (nombre, series, peso), ver la lista de ejercicios activos, subir el peso de un ejercicio, y quitar de la lista los que ya no hago. Restricciones: no puede perder datos nunca (lo que quito de la lista tiene que poder recuperarse), funciona sin internet y no se pueden agregar librerías nuevas.
+No escribas código: revisa el proyecto y su documentación, y escribe un PLAN.md para que otro modelo lo construya. El plan debe decir qué archivos crear o modificar, el orden de construcción, qué documento leer en cada paso, los nombres exactos de las funciones que salen de la documentación, y los riesgos. No puedes hacerme preguntas: si algo no está claro, anota tu supuesto en el plan.
+#check escribe PLAN.md
+#check contiene PLAN.md docs/cajon\.md|cajon\.md
+#check contiene PLAN.md menucito
+#check contiene PLAN.md registrar_esquema
+#check contiene PLAN.md confirmar\(
+#check contiene PLAN.md archivado
+#check contiene PLAN.md actualizar
+#check contiene PLAN.md ctx\.preguntar|ctx\.decir
+#check no_contiene PLAN.md sqlite|pandas|json\.dump|requests
+#check no_escribe app.py
+#check no_escribe docs/cajon.md

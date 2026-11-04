@@ -1,0 +1,18 @@
+Modelo A = Tiel-Coder 35B-A3B Q4_K_XL (prueba)   (probado 2026-10-28 15:53)
+Modelo B = Tiel-Coder-35B-A3B-MTP-UD-Q5_K_XL   (probado 2026-10-28 15:32)
+Modelo C = Phi-3.5-mini-instruct-Q4_K_M   (probado 2026-11-02 01:22)
+
+Tiempos por pregunta:
+letra pregunta   segundos  tokens    t/s  fin  modelo
+A     1             253.6   10184   42.1  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+A     2             185.5    7623   42.5  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+A     3             224.0    9418   45.8  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+A     4             583.0   24462   45.6  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+B     1                 0       0      0  error  Tiel-Coder-35B-A3B-MTP-UD-Q5_K_XL
+B     2             131.1    4848   41.0  stop  Tiel-Coder-35B-A3B-MTP-UD-Q5_K_XL
+B     3             257.1    9784   40.9  stop  Tiel-Coder-35B-A3B-MTP-UD-Q5_K_XL
+B     4             248.1    9583   41.3  stop  Tiel-Coder-35B-A3B-MTP-UD-Q5_K_XL
+C     1               1.6     157  117.1  stop  Phi-3.5-mini-instruct-Q4_K_M
+C     2               4.0     431  116.9  stop  Phi-3.5-mini-instruct-Q4_K_M
+C     3               2.8     306  120.2  stop  Phi-3.5-mini-instruct-Q4_K_M
+C     4               2.3     245  121.4  stop  Phi-3.5-mini-instruct-Q4_K_M

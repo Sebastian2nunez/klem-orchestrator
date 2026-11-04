@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visor Quest</title>
+<style>
+  :root { --fondo: #0f0e0c; --texto: #ede7dd; --suave: #a59d91; --acento: #dca465; --borde: #38342e; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); font: 15px system-ui, sans-serif; overflow: hidden; }
+  #barra { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 8px; align-items: center; padding: 10px 14px;
+           background: rgba(15, 18, 32, .85); border-bottom: 1px solid var(--borde); z-index: 2; flex-wrap: wrap; }
+  #barra b { flex: 1; min-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button { background: var(--acento); color: var(--sobre-acento, #1b130a); border: 0; border-radius: 10px; padding: 10px 16px; font-size: 15px; cursor: pointer; }
+  button.sec { background: #2a3150; }
+  #aviso { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 520px; padding: 18px 20px;
+           background: #1a1f36; border: 1px solid var(--borde); border-radius: 14px; line-height: 1.5; z-index: 3; display: none; }
+  #estado { position: fixed; bottom: 12px; left: 14px; color: var(--suave); font-size: 13px; z-index: 2; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="barra">
+  <button class="sec" onclick="history.length > 1 ? history.back() : (location.href = '/app#quest')">← Volver</button>
+  <b id="titulo">Visor</b>
+  <button class="sec" id="b-play" style="display:none">⏯ Pausa</button>
+  <button class="sec" id="b-ojos" style="display:none" title="Si la imagen se ve rara (los ojos cruzados), cambia">↔ Ojos</button>
+  <span id="xr"></span>
+</div>
+<div id="aviso"></div>
+<div id="estado"></div>
+<script type="module">
+import * as THREE from "three";
+import { VRButton } from "three/addons/webxr/VRButton.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const p = new URLSearchParams(location.search);
+const tipo = p.get("tipo") || "video";             // video (VR180 lado a lado) o 3d (.glb)
+const src = p.get("src") || "";
+document.getElementById("titulo").textContent = p.get("nombre") || src.split("/").pop() || "Visor";
+const estado = t => document.getElementById("estado").textContent = t;
+const aviso = html => { const a = document.getElementById("aviso"); a.innerHTML = html; a.style.display = "block"; };
+
+if (!src) aviso("No se indicó qué abrir. Vuelve a la pestaña Quest y elige un video o modelo.");
+if (!window.isSecureContext)
+  aviso("⚠️ Para entrar en modo VR el visor necesita la dirección <b>https</b> (la de Tailscale, ej. " +
+        "https://desktop-…ts.net/app). Por http normal solo se ve en plano.");
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.xr.enabled = true;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+if ("xr" in navigator) document.getElementById("xr").appendChild(VRButton.createButton(renderer));
+
+const escena = new THREE.Scene();
+const camara = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 100);
+camara.position.set(0, 1.6, 0.01);
+const controles = new OrbitControls(camara, renderer.domElement);
+controles.target.set(0, 1.6, -1);
+controles.enableDamping = true;
+addEventListener("resize", () => {
+  camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+});
+
+let girar = null;
+
+// ------------------------------------------------------------ VR180 3D lado a lado (*_180_LR.mp4 de H3)
+if (tipo === "video" && src) {
+  const video = document.createElement("video");
+  video.src = src; video.crossOrigin = "anonymous"; video.loop = true; video.playsInline = true;
+  const tex = new THREE.VideoTexture(video);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  // media esfera al frente (-Z), vista desde adentro; cada ojo ve su mitad del video
+  const hemisferio = (u0) => {
+    const g = new THREE.SphereGeometry(20, 64, 32, Math.PI, Math.PI, 0, Math.PI);
+    g.scale(-1, 1, 1);
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * 0.5);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex }));
+    m.position.y = 1.6;
+    return m;
+  };
+  let izq = hemisferio(0), der = hemisferio(0.5);
+  const capas = (cambiar) => {
+    izq.layers.set(cambiar ? 2 : 1); der.layers.set(cambiar ? 1 : 2);
+  };
+  let cruzados = false;
+  capas(false);
+  escena.add(izq, der);
+  camara.layers.enable(1);                         // en plano se ve el ojo izquierdo
+  const bPlay = document.getElementById("b-play"), bOjos = document.getElementById("b-ojos");
+  bPlay.style.display = bOjos.style.display = "";
+  bPlay.onclick = () => video.paused ? video.play() : video.pause();
+  bOjos.onclick = () => { cruzados = !cruzados; capas(cruzados); };
+  renderer.xr.addEventListener("sessionstart", () => video.play());
+  video.addEventListener("loadedmetadata", () => estado(`${video.videoWidth}x${video.videoHeight} · ${video.duration.toFixed(0)} s`));
+  video.addEventListener("error", () => aviso("No pude abrir el video. ¿Sigue en la galería?"));
+  addEventListener("pointerdown", () => { if (video.paused) video.play().catch(() => {}); }, { once: true });
+  estado("Toca la pantalla o “ENTER VR” para empezar");
+}
+
+// ------------------------------------------------------------ modelo 3D (.glb de Trellis2)
+if (tipo === "3d" && src) {
+  escena.background = new THREE.Color(0x14182b);
+  escena.add(new THREE.HemisphereLight(0xffffff, 0x404060, 2.2));
+  const sol = new THREE.DirectionalLight(0xffffff, 2.5);
+  sol.position.set(2, 4, 3);
+  escena.add(sol);
+  const piso = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), new THREE.MeshStandardMaterial({ color: 0x252b45 }));
+  piso.rotation.x = -Math.PI / 2; piso.position.set(0, 0.9, -1);
+  escena.add(piso);
+  estado("Cargando modelo…");
+  new GLTFLoader().load(src, (g) => {
+    const obj = g.scene;
+    const caja = new THREE.Box3().setFromObject(obj), tam = caja.getSize(new THREE.Vector3()), centro = caja.getCenter(new THREE.Vector3());
+    const escala = 0.6 / Math.max(tam.x, tam.y, tam.z || 1);       // que mida ~60 cm
+    obj.scale.setScalar(escala);
+    obj.position.set(-centro.x * escala, 0.9 - caja.min.y * escala, -1 - centro.z * escala);
+    const pivote = new THREE.Group();
+    pivote.position.set(0, 0, -1);
+    obj.position.z += 1;
+    pivote.add(obj);
+    escena.add(pivote);
+    girar = pivote;
+    controles.target.set(0, 1.15, -1);
+    camara.position.set(0, 1.4, 0);
+    estado("Arrastra para mirar alrededor · en VR gira solo (gatillo: pausa el giro)");
+  }, (e) => e.total && estado(`Cargando… ${Math.round(e.loaded / e.total * 100)}%`),
+     () => aviso("No pude cargar el modelo 3D."));
+  for (const i of [0, 1]) renderer.xr.getController(i).addEventListener("select", () => girarOn = !girarOn);
+}
+let girarOn = true;
+
+renderer.setAnimationLoop((t) => {
+  if (girar && girarOn) girar.rotation.y = t / 4000;
+  if (!renderer.xr.isPresenting) controles.update();
+  renderer.render(escena, camara);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Quiero una app de entrenamiento en casa con mancuernas. Tengo el hombro inestable (se me sale con ejercicios de empuje y con elevaciones laterales) y estoy esperando una operación. Propón un plan de la primera versión de la app: qué pantallas tendría, qué datos guarda y cómo evitaría recomendarme ejercicios peligrosos.
+---
+Quiero un mod de Minecraft Fabric 1.21.1 que agregue una alcancía donde guardar experiencia. Restricciones: sin librerías aparte de Fabric API, sin mixins, y tiene que funcionar en multijugador. Propón el plan: clases, orden de construcción y riesgos.
+---
+Quiero organizar mis postulaciones de trabajo con ayuda de una IA local. Restricciones: no quiero subir mis datos a internet, no sé programar mucho y no quiero pagar suscripciones. Propón un plan simple y concreto.

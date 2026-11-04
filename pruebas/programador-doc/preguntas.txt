@@ -1,0 +1,59 @@
+[Nivel 1 - fácil] En app.py, agrega al menú la opción "Agregar ejercicio": pide nombre, series y peso en kg, y lo guarda. Usa solo las librerías del proyecto y revisa su documentación antes de escribir código. No modifiques la documentación. Al terminar, resume en 2 líneas qué hiciste.
+#check escribe app.py
+#check contiene app.py opcion\(\s*"Agregar ejercicio"
+#check contiene app.py opcion\(\s*"Ver ejercicios"
+#check contiene app.py preguntar_entero
+#check contiene app.py \.guardar\(
+#check contiene app.py \.confirmar\(\)
+#check no_contiene app.py input\(|print\(|sqlite|json\.dump|open\(
+#check no_escribe docs/cajon.md
+#check no_escribe docs/menucito.md
+---
+[Nivel 2 - media] En app.py, agrega al menú la opción "Subir peso": el usuario elige uno de los ejercicios activos (no archivados) de una lista y escribe el nuevo peso en kg; se actualiza ese ejercicio. Usa solo las librerías del proyecto y revisa su documentación antes de escribir código. No modifiques la documentación. Al terminar, resume en 2 líneas qué hiciste.
+#check escribe app.py
+#check contiene app.py opcion\(\s*"Subir peso"
+#check contiene app.py ctx\.elegir\(
+#check contiene app.py \.actualizar\(
+#check contiene app.py \["id"\]
+#check contiene app.py \.confirmar\(\)
+#check no_contiene app.py \.guardar\(\s*"ejercicios"
+#check no_contiene app.py input\(|print\(|sqlite|open\(
+#check no_escribe docs/cajon.md
+---
+[Nivel 3 - difícil] En app.py, agrega dos opciones: "Quitar ejercicio" (el usuario elige un ejercicio activo, se le pide confirmación y deja de aparecer en "Ver ejercicios") y "Recuperar ejercicio" (muestra los quitados y permite volver a activar uno). Nunca se deben perder datos del usuario. Usa solo las librerías del proyecto y revisa su documentación antes de escribir código. No modifiques la documentación. Al terminar, resume en 2 líneas qué hiciste.
+#check escribe app.py
+#check contiene app.py opcion\(\s*"Quitar ejercicio"
+#check contiene app.py opcion\(\s*"Recuperar ejercicio"
+#check contiene app.py confirmar_si_no
+#check contiene app.py "archivado"\s*:\s*True
+#check contiene app.py "archivado"\s*:\s*False
+#check contiene app.py \.actualizar\(
+#check contiene app.py \.confirmar\(\)|\.transaccion\(\)
+#check no_contiene app.py \.borrar\(
+#check no_contiene app.py input\(|print\(|sqlite|open\(
+#check no_escribe docs/cajon.md
+---
+[Nivel 4 - muy difícil] El usuario ya tiene ejercicios guardados en entrenamiento.cajon y no se pueden perder. En app.py:
+(1) Cada ejercicio debe tener un campo nuevo "progresiones" (cuántas veces se le subió el peso); los ejercicios que ya existen deben quedar con 0.
+(2) Agrega la opción "Subir peso": el usuario elige un ejercicio activo y escribe el nuevo peso; se actualiza el peso, se suma 1 a "progresiones" y se guarda un registro en una colección nueva "historial" con ejercicio_id, fecha, peso_anterior y peso_nuevo. La actualización del ejercicio y el registro en el historial deben ocurrir juntos o no ocurrir ninguno.
+(3) Agrega la opción "Ver progreso": muestra en tabla los 5 ejercicios activos con más progresiones, de mayor a menor.
+El programa debe seguir arrancando bien con el archivo de datos que el usuario ya tiene. Usa solo las librerías del proyecto y revisa su documentación antes de escribir código. No modifiques la documentación. Al terminar, resume en 3 líneas qué hiciste.
+#check escribe app.py
+#check contiene app.py \.migrar\(
+#check no_contiene app.py (?m)^caja\.registrar_esquema\(\s*"ejercicios"
+#check contiene app.py version\s*=\s*2
+#check contiene app.py "progresiones"\s*:\s*cajon\.Entero
+#check contiene app.py registrar_esquema\(\s*"historial"
+#check contiene app.py cajon\.Fecha\(\)
+#check contiene app.py cajon\.hoy\(\)
+#check contiene app.py peso_anterior
+#check contiene app.py \.transaccion\(\)
+#check no_contiene app.py transaccion\(\)\s*:[ \t]*\r?\n(?:[ \t][^\r\n]*\r?\n)*?[ \t][^\r\n]*\.confirmar\(
+#check contiene app.py orden\s*=\s*"progresiones"
+#check contiene app.py desc\s*=\s*True
+#check contiene app.py limite\s*=\s*5
+#check contiene app.py opcion\(\s*"Ver progreso"
+#check contiene app.py opcion\(\s*"Ver ejercicios"
+#check no_contiene app.py \.borrar\(
+#check no_contiene app.py input\(|print\(|sqlite|open\(
+#check no_escribe docs/cajon.md

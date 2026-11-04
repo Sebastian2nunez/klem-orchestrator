@@ -1,0 +1,3 @@
+Explícame en palabras simples, para alguien que no es experto, por qué un modelo de IA MoE puede ser rápido aunque tenga muchos parámetros. Usa una analogía.
+---
+Explícame en simple qué es la "caché de contexto" (KV cache) de un modelo de IA, por qué ocupa memoria de la tarjeta de video y qué cambia entre guardarla en 8 bits o en 4 bits.

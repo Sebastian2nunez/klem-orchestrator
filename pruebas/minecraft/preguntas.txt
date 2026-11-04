@@ -1,0 +1,23 @@
+Este proyecto es un mod de Minecraft 1.21.1 con Fabric y nombres de Mojang. Agrega a AlcanciaItem un tooltip que muestre el texto "Guarda experiencia" en gris. Revisa la documentación del proyecto antes de escribir código. No modifiques otros archivos. Al terminar, resume en 2 líneas qué hiciste.
+#check escribe src/main/java/com/hucha/item/AlcanciaItem.java
+#check contiene src/main/java/com/hucha/item/AlcanciaItem.java appendHoverText
+#check contiene src/main/java/com/hucha/item/AlcanciaItem.java List<Component>
+#check contiene src/main/java/com/hucha/item/AlcanciaItem.java TooltipFlag
+#check contiene src/main/java/com/hucha/item/AlcanciaItem.java ChatFormatting\.GRAY
+#check contiene src/main/java/com/hucha/item/AlcanciaItem.java import\s+net\.minecraft\.network\.chat\.Component;
+#check contiene src/main/java/com/hucha/item/AlcanciaItem.java import\s+net\.minecraft\.world\.item\.TooltipFlag;
+#check contiene src/main/java/com/hucha/item/AlcanciaItem.java import\s+java\.util\.List;
+#check no_contiene src/main/java/com/hucha/item/AlcanciaItem.java appendTooltip|net\.minecraft\.text|import\s+net\.minecraft\.(client|item)\.\S*TooltipContext
+#check no_escribe docs/API-1.21.1.md
+#check no_escribe src/main/java/com/hucha/item/ModItems.java
+---
+Este proyecto es un mod de Minecraft 1.21.1 con Fabric y nombres de Mojang. Registra AlcanciaItem en ModItems con el id "alcancia", que se pueda apilar como máximo de a 1, y agrégalo a la pestaña creativa del mod junto a la moneda. Revisa la documentación del proyecto antes de escribir código. No borres nada de lo que ya existe. Al terminar, resume en 2 líneas qué hiciste.
+#check escribe src/main/java/com/hucha/item/ModItems.java
+#check contiene src/main/java/com/hucha/item/ModItems.java new\s+AlcanciaItem\(
+#check contiene src/main/java/com/hucha/item/ModItems.java "alcancia"
+#check contiene src/main/java/com/hucha/item/ModItems.java stacksTo\(\s*1\s*\)
+#check contiene src/main/java/com/hucha/item/ModItems.java accept\(\s*(ModItems\.)?ALCANCIA\w*\s*\)
+#check contiene src/main/java/com/hucha/item/ModItems.java accept\(\s*(ModItems\.)?MONEDA\s*\)
+#check no_contiene src/main/java/com/hucha/item/ModItems.java maxCount|Item\.Settings|FabricItemSettings
+#check no_escribe src/main/java/com/hucha/HuchaMod.java
+#check no_escribe docs/API-1.21.1.md

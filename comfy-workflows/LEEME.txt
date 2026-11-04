@@ -1,0 +1,3 @@
+Guarda aqui los workflows de ComfyUI exportados con Workflow -> Export (API).
+El nombre del archivo (sin .json) es el nombre del workflow en Open WebUI.
+Ejemplo: qwen-image.json

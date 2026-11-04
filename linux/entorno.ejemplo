@@ -1,0 +1,23 @@
+# Configuracion del orquestador en Linux (lo lee el servicio de systemd y el comando klem).
+# Se copia a ~/.config/klem/entorno. Lineas VARIABLE=valor, sin comillas ni "export".
+
+# Disco de datos (la carpeta IA con modelos, voces, medios...). Tambien traduce rutas viejas "D:\IA\..." de las
+# configuraciones. Mira linux/montar-discos.sh para dejarlo montado siempre.
+KLEM_DISCOS=D=/mnt/d
+
+# Donde viven los programas compilados para Linux (llama.cpp, ComfyUI, venvs de voz/habla...)
+#KLEM_IA_LINUX=/home/TU_USUARIO/ia
+
+# llama-server (si no esta en ~/ia/llama-prism/build/bin/llama-server)
+#ORQ_LLAMA_EXE=/home/TU_USUARIO/ia/llama.cpp/build/bin/llama-server
+#ORQ_LLAMA_RAPIDO=/home/TU_USUARIO/ia/llama-kernel/build/bin/llama-server
+
+# Open WebUI (opcional): carpeta de datos propia (chats, herramientas)
+#KLEM_WEBUI_DATA=/mnt/d/IA/open-webui-datos
+
+# Puertos (normalmente no hace falta tocarlos)
+#ORQ_PUERTO=8080
+#ORQ_PUERTO_MODELO=8081
+
+# Busqueda web con la API oficial de Brave (opcional). Sin esto se usa DuckDuckGo y, si pide captcha, APIs publicas.
+#BRAVE_API_KEY=tu_clave

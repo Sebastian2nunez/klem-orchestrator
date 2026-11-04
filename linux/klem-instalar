@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Instalador acotado para la IA: SOLO instala paquetes de los repositorios del sistema (apt, snap, flatpak).
+# Se instala como root en /usr/local/sbin con linux/permitir-instalar.sh, que deja usarlo con sudo sin contrasena.
+# No acepta opciones (nada que empiece con -) ni archivos .deb sueltos: solo nombres de paquete validos.
+#   sudo -n klem-instalar apt steam ffmpeg
+#   sudo -n klem-instalar snap discord            (snap con confinamiento clasico: snap-clasico code)
+#   sudo -n klem-instalar flatpak org.godotengine.Godot
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+LOG=/var/log/klem-instalar.log
+
+uso() { echo "Uso: klem-instalar apt|snap|snap-clasico|flatpak PAQUETE..." >&2; exit 2; }
+[ $# -ge 2 ] || uso
+gestor="$1"; shift
+case "$gestor" in
+  apt)                   patron='^[a-z0-9][a-z0-9+.-]{0,99}(:(amd64|i386))?$' ;;
+  snap|snap-clasico)     patron='^[a-z0-9][a-z0-9-]{0,39}$' ;;
+  flatpak)               patron='^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+){2,}$' ;;
+  *) uso ;;
+esac
+[ $# -le 20 ] || { echo "Maximo 20 paquetes por vez." >&2; exit 2; }
+for p in "$@"; do
+  [[ "$p" =~ $patron ]] || { echo "Nombre de paquete no valido para $gestor: '$p' (no se aceptan opciones ni rutas)." >&2; exit 2; }
+done
+[ "$(id -u)" = 0 ] || { echo "Hay que correrlo con sudo:  sudo -n klem-instalar $gestor $*" >&2; exit 1; }
+
+echo "$(date '+%F %T') ${SUDO_USER:-root}: $gestor $*" >> "$LOG"
+case "$gestor" in
+  apt)
+    # listas de mas de 6 horas: se actualizan antes (si no, "no se encontro el paquete")
+    if [ -z "$(find /var/lib/apt/lists -maxdepth 1 -name '*Packages*' -mmin -360 -print -quit 2>/dev/null)" ]; then
+      apt-get update -q
+    fi
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$@" ;;
+  snap)          for p in "$@"; do snap install "$p"; done ;;
+  snap-clasico)  for p in "$@"; do snap install --classic "$p"; done ;;
+  flatpak)       flatpak install -y --noninteractive flathub "$@" ;;
+esac
+echo "Listo: $gestor $*"

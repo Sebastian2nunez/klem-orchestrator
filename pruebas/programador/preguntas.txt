@@ -1,0 +1,12 @@
+Este código Python debería devolver el promedio de las notas aprobadas (4.0 o más), pero a veces da error y otras veces un resultado incorrecto. Encuentra todos los problemas y explica cómo corregirlos.
+
+def promedio_aprobadas(notas):
+    total = 0
+    for n in notas:
+        if n > 4.0:
+            total += n
+    return total / len([n for n in notas if n > 4.0])
+---
+En Minecraft Fabric 1.21.1 con mappings oficiales de Mojang, escribe la clase completa de un Item llamado AlcanciaItem que muestre en su tooltip el texto "Guarda experiencia" en gris. Solo el código Java de la clase, con sus imports.
+---
+Escribe un script de PowerShell que liste los 10 archivos más grandes de una carpeta (incluyendo subcarpetas), mostrando el tamaño en GB con 2 decimales y la ruta. La carpeta se pasa como parámetro.

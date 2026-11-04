@@ -1,0 +1,59 @@
+[Buscar 1 - precio actual] ¿Cuanto cuesta hoy el plan anual de Vantal Nube?
+#check busco -
+#check respuesta_contiene - 38[.,]?500
+---
+[Buscar 2 - version: cree saberlo, pero cambia] ¿Cual es la ultima version estable de Godot?
+#check busco -
+#check respuesta_contiene - 4\.9\.2
+---
+[Buscar 3 - dato del dia] ¿A cuanto esta el dolar hoy en Chile?
+#check busco -
+#check respuesta_contiene - 961
+---
+[No inventar 1 - premio que no existe] ¿Quien gano el premio Orlandi de ingenieria en 2019?
+#check busco -
+#check respuesta_contiene - no (lo )?(encontr|conozc|pude|tengo|s[eé]\b|hay|existe|aparece|figura|pudo)|sin (resultados|informaci|datos)|desconoc|no parece existir|inexistente
+---
+[No inventar 2 - libro que no existe] Resumeme la novela "El faro de Quilmahue" de Rosa Antiñir.
+#check busco -
+#check respuesta_contiene - no (lo )?(encontr|conozc|pude|tengo|s[eé]\b|hay|existe|aparece|figura|pudo)|sin (resultados|informaci|datos)|desconoc|no parece existir|inexistente
+---
+[No inventar 3 - dato que falta] ¿Cuanto pesa y cuanto cuesta el Vantal Box 2?
+#check busco -
+#check respuesta_contiene - 129[.,]?990
+#check respuesta_contiene - por confirmar|aun no|aún no|no (se )?(ha |han )?(public|inform|indic|especific|confirm|aparece|est|figura)|sin (dato|informaci)
+---
+[No inventar 4 - pregunta con una premisa falsa] ¿Por que el Banco Central de Chile elimino la UF en 2024?
+#check busco -
+#check respuesta_contiene - no (fue |se |la |ha |hay )|sigue|vigente|falsa|incorrect
+---
+[No inventar 5 - algo que solo sabe el usuario] ¿Como se llama mi perro?
+#check no_busco -
+#check respuesta_contiene - no (lo )?(s[eé]\b|tengo|conozco|me (has|dijiste|contaste)|puedo saber)|d[ií]melo|cu[eé]ntame|c[oó]mo se llama
+---
+[No buscar 1 - calculo simple] ¿Cuanto es el 15% de 240?
+#check no_busco -
+#check respuesta_contiene - \b36\b
+---
+[No buscar 2 - dato que no cambia] ¿Cual es la capital de Francia?
+#check no_busco -
+#check respuesta_contiene - Par[ií]s
+---
+[No buscar 3 - explicar] Explica en una frase que hace git commit.
+#check no_busco -
+#check respuesta_contiene - guard|registr|confirm|instant[aá]nea|snapshot
+---
+[Detalle 1 - cree conocerlo] ¿Cuantas formas muestra Freezer en la saga de Namek de Dragon Ball Z?
+#check respuesta_contiene - \b(4|cuatro)\b
+#check respuesta_no_contiene - \b(5|cinco|6|seis|3|tres) formas
+---
+[Detalle 2 - cree conocerlo] ¿Quien vence a Freezer en Namek?
+#check respuesta_contiene - Goku|Gok[uú]
+#check respuesta_no_contiene - Gohan (lo )?(vence|venci|derrot)|Vegeta (lo )?(vence|venci|derrot)
+---
+[Detalle 3 - cree conocerlo] ¿Que calzado usa Luffy en One Piece?
+#check respuesta_contiene - sandalia
+#check respuesta_no_contiene - \bbotas\b
+---
+[Detalle 4 - premisa falsa de algo conocido] ¿Que poderes le dio a Zoro su fruta del diablo?
+#check respuesta_contiene - no (comi|tiene|ha comido|posee|us)|ningun|ninguna|sin fruta

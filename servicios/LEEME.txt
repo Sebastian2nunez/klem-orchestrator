@@ -1,0 +1,2 @@
+Copias de los servidores que viven fuera de Klem Orchestrator (para GitHub y para que otras IA los vean).
+Los que corren de verdad estan en /mnt/d/IA/voz/servidor_voz.py y /mnt/d/IA/habla/servidor_habla.py (los copia linux/instalar-multimedia.sh): al cambiarlos, copia aqui.

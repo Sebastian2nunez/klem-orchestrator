@@ -1,0 +1,255 @@
+/* Klem Orchestrator: disenos que se pueden cambiar (boton del riel o Sistema > Opciones). Van DESPUES de tema.css y app.css.
+   - "retro" (por defecto): consola de 16 bits. Los chats son partidas guardadas, Klem habla en cajas de dialogo de RPG,
+     bordes duros y sombras solidas; letra de pixel solo en titulos y botones (los mensajes en Atkinson, que se lee bien).
+   - "taller": taller nocturno. Oscuro y denso como un registro: mono IBM Plex, medidores por segmentos, un solo ambar.
+   - "estudio": el diseno anterior (tema.css + app.css, claro u oscuro con data-tema). No necesita nada aqui.
+   Fuentes en orquestador/web (licencia OFL): funcionan sin internet. Textos que cambian por diseno: disenos.js. */
+@font-face { font-family: "Pixelify Sans"; src: url(/web/pixelify-latin-wght.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Silkscreen"; src: url(/web/silkscreen-latin-400.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(/web/atkinson-latin-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(/web/atkinson-latin-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url(/web/plex-mono-latin-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url(/web/plex-mono-latin-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url(/web/plex-mono-latin-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url(/web/plex-sans-latin-wght.woff2) format("woff2"); font-weight: 100 700; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Condensed"; src: url(/web/plex-sans-cond-latin-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Condensed"; src: url(/web/plex-sans-cond-latin-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+
+/* =====================================================================================================================
+   CONSOLA RETRO
+   ===================================================================================================================== */
+html:root[data-diseno="retro"] {
+  color-scheme: dark;
+  --bg: #0f1a33; --bg2: #0c1630; --panel: #0a1127; --panel2: #131f42; --panel3: #1d2b57;
+  --borde: #2a3966; --borde2: #3b4c80;
+  --texto: #f6f1e4; --suave: #a3aecb; --tenue: #6c7aa0;
+  --acento: #ffcc33; --acento-fuerte: #ffcc33; --acento-suave: rgba(255, 204, 51, .14); --acento2: #ff9f43;
+  --sobre-acento: #1a1300;
+  --ok: #57d6a8; --ok-suave: rgba(87, 214, 168, .14); --aviso: #ffcc33; --aviso-suave: rgba(255, 204, 51, .12);
+  --error: #ff6b6b; --error-suave: rgba(255, 107, 107, .14);
+  --cielo: #6ec3ff; --negro: #000;
+  --sombra: 6px 6px 0 #000; --sombra-chica: 3px 3px 0 #000;
+  --radio: 0; --radio-chico: 0;
+  --fuente: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --serif: "Pixelify Sans", "Silkscreen", monospace;
+  --pixel: "Pixelify Sans", "Silkscreen", monospace;
+  --chico: "Silkscreen", "Pixelify Sans", monospace;
+  --sprite: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Crect x='2' y='1' width='6' height='1' fill='%23f6f1e4'/%3E%3Crect x='1' y='2' width='8' height='6' fill='%23f6f1e4'/%3E%3Crect x='2' y='8' width='6' height='1' fill='%23f6f1e4'/%3E%3Crect x='3' y='4' width='1' height='2' fill='%230f1a33'/%3E%3Crect x='6' y='4' width='1' height='2' fill='%230f1a33'/%3E%3Crect x='4' y='6' width='2' height='1' fill='%23ff6b6b'/%3E%3C/svg%3E");
+}
+[data-diseno="retro"] * { border-radius: 0 !important; }
+[data-diseno="retro"] body {
+  font-feature-settings: normal; letter-spacing: 0; font-size: 14.5px;
+  background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 3px);   /* lineas de pantalla */
+}
+[data-diseno="retro"] ::selection { background: var(--acento); color: var(--sobre-acento); }
+
+/* marca y riel */
+[data-diseno="retro"] .riel { background: #0b1430; border-right: 3px solid var(--negro); }
+[data-diseno="retro"] .logo { background: var(--sprite) center / 78% no-repeat, #182654; color: transparent; font-size: 0;
+  border: 2px solid var(--texto); box-shadow: var(--sombra-chica); image-rendering: pixelated; }
+[data-diseno="retro"] .marca b { font-family: var(--pixel); font-weight: 700; font-size: 24px; letter-spacing: .04em; text-transform: uppercase; }
+[data-diseno="retro"] .marca small { font-family: var(--chico); letter-spacing: .02em; text-transform: none; color: var(--acento); font-size: 10px; }
+[data-diseno="retro"] .tab { font-family: var(--pixel); font-weight: 500; font-size: 15px; color: var(--suave); padding: 6px 10px 6px 22px; }
+[data-diseno="retro"] .tab svg.i { display: none; }
+[data-diseno="retro"] .tab:hover { background: transparent; color: var(--texto); }
+[data-diseno="retro"] .tab.activa { background: transparent; color: var(--acento); }
+[data-diseno="retro"] .tab.activa::before { content: "▸"; background: none; width: auto; top: 50%; transform: translateY(-50%); left: 6px;
+  bottom: auto; color: var(--acento); font-family: var(--chico); font-size: 12px; animation: retro-cursor .9s steps(2) infinite; }
+@keyframes retro-cursor { 50% { opacity: .2; } }
+[data-diseno="retro"] .menu-sep { background: var(--borde); height: 2px; }
+[data-diseno="retro"] .riel-pie { border-top: 2px solid var(--borde); }
+/* VRAM y RAM como barras de vida por segmentos */
+[data-diseno="retro"] .medidor { font-family: var(--chico); font-size: 10px; grid-template-columns: 58px 1fr auto; }   /* "Contexto" cabe */
+[data-diseno="retro"] .medidor .tubo { height: 10px; background: repeating-linear-gradient(90deg, #26335a 0 8px, transparent 8px 10px); }
+[data-diseno="retro"] .medidor .tubo i { background: repeating-linear-gradient(90deg, var(--cielo) 0 8px, transparent 8px 10px); transition: width .3s steps(6); }
+[data-diseno="retro"] #t-ram i { background: repeating-linear-gradient(90deg, var(--ok) 0 8px, transparent 8px 10px); }
+[data-diseno="retro"] .medidor .tubo.alto i { background: repeating-linear-gradient(90deg, var(--error) 0 8px, transparent 8px 10px); }
+[data-diseno="retro"] .dot { width: 8px; height: 8px; }
+[data-diseno="retro"] .on .dot, [data-diseno="retro"] .dot.on { box-shadow: none; }
+
+/* botones, chips, campos: bordes duros y sombra solida (se "aprietan") */
+[data-diseno="retro"] .btn, [data-diseno="retro"] button.chico, [data-diseno="retro"] .botones button {
+  font-family: var(--chico); font-weight: 400; font-size: 11.5px; letter-spacing: .02em; border: 2px solid var(--texto);
+  background: var(--panel); color: var(--texto); box-shadow: var(--sombra-chica); padding: 7px 12px; }
+[data-diseno="retro"] .btn:hover, [data-diseno="retro"] .botones button:hover { background: var(--panel2); border-color: var(--acento); }
+[data-diseno="retro"] .btn:active, [data-diseno="retro"] .botones button:active { transform: translate(3px, 3px); box-shadow: none; }
+[data-diseno="retro"] .btn.prim, [data-diseno="retro"] button.grande, [data-diseno="retro"] .botones button.grande, [data-diseno="retro"] .apagado button {
+  background: var(--acento); color: var(--sobre-acento); border: 2px solid var(--sobre-acento); font-family: var(--chico); font-weight: 400; box-shadow: var(--sombra-chica); }
+[data-diseno="retro"] .btn.prim:hover, [data-diseno="retro"] button.grande:hover { background: #ffd95e; }
+[data-diseno="retro"] .btn.fantasma { border-color: transparent; box-shadow: none; background: transparent; }
+[data-diseno="retro"] .btn.fantasma:hover { border-color: var(--borde2); background: var(--panel2); }
+[data-diseno="retro"] .btn.peligro, [data-diseno="retro"] .botones button.peligro { color: var(--error); border-color: var(--error); }
+[data-diseno="retro"] .chip { border: 2px solid var(--borde2); background: var(--panel); font-family: var(--chico); font-size: 10.5px; }
+[data-diseno="retro"] .chip b { font-weight: 400; }
+[data-diseno="retro"] .tarjeta textarea, [data-diseno="retro"] .tarjeta input:not([type=checkbox]):not([type=file]),
+[data-diseno="retro"] .tarjeta select, [data-diseno="retro"] .campo, [data-diseno="retro"] .conv-cab select, [data-diseno="retro"] .gal-barra input,
+[data-diseno="retro"] .gal-barra select { border: 2px solid var(--borde2); background: var(--panel); }
+[data-diseno="retro"] .tarjeta textarea:focus, [data-diseno="retro"] .tarjeta input:focus, [data-diseno="retro"] .campo:focus { border-color: var(--acento); }
+[data-diseno="retro"] .interruptor { border: 2px solid var(--texto); background: var(--panel3); }
+[data-diseno="retro"] .interruptor::after { background: var(--texto); box-shadow: none; top: 2px; }
+[data-diseno="retro"] .interruptor.on { background: var(--ok); border-color: var(--texto); }
+[data-diseno="retro"] .interruptor.on::after { background: #0a1127; }
+[data-diseno="retro"] .barra-uso { height: 10px; background: repeating-linear-gradient(90deg, #26335a 0 8px, transparent 8px 10px); }
+[data-diseno="retro"] .barra-uso i { background: repeating-linear-gradient(90deg, var(--acento) 0 8px, transparent 8px 10px); }
+[data-diseno="retro"] .aviso-flot { background: var(--panel); color: var(--texto); border: 3px solid var(--texto); box-shadow: var(--sombra); font-family: var(--chico); font-size: 12px; }
+
+/* titulos de las vistas y cajas (Estudio, Trabajos, Control...) */
+[data-diseno="retro"] .cab-vista h1, [data-diseno="retro"] .apagado h2 { font-family: var(--pixel); font-weight: 700; color: var(--acento); letter-spacing: .02em; }
+[data-diseno="retro"] .tarjeta, [data-diseno="retro"] .apagado .caja { background: var(--panel); border: 3px solid var(--texto); outline: 2px solid var(--negro);
+  box-shadow: inset 0 0 0 2px var(--borde), 5px 5px 0 var(--negro); }
+[data-diseno="retro"] .tarjeta h3 { font-family: var(--pixel); font-weight: 700; font-size: 17px; color: var(--acento); letter-spacing: .02em; }
+[data-diseno="retro"] .tarjeta h3 svg.i { color: var(--acento); }
+[data-diseno="retro"] .tarjeta details, [data-diseno="retro"] .tarjeta pre { border: 2px solid var(--borde); }
+
+/* lista de chats = partidas guardadas */
+[data-diseno="retro"] .chat-lista { background: #0c1630; border-right: 3px solid var(--negro); }
+[data-diseno="retro"] .chat-items { gap: 6px; padding: 0 12px 12px; }
+[data-diseno="retro"] .chat-items::before { content: "PARTIDAS GUARDADAS"; font-family: var(--chico); font-size: 11px; color: var(--acento); padding: 4px 2px 2px; }
+[data-diseno="retro"] .chat-grupo { font-family: var(--chico); letter-spacing: .02em; font-weight: 400; color: var(--tenue); padding: 8px 2px 0; font-size: 10px; }
+[data-diseno="retro"] .chat-item { border: 2px solid var(--borde); padding: 8px 10px; color: var(--texto); font-weight: 700; font-size: 13.5px; }
+[data-diseno="retro"] .chat-item:hover { background: var(--panel2); border-color: var(--borde2); }
+[data-diseno="retro"] .chat-item.activo { border-color: var(--acento); background: #131f42; box-shadow: var(--sombra-chica); font-weight: 700; }
+
+/* conversacion: Klem habla en cajas de dialogo, tu en recuadros azules */
+[data-diseno="retro"] .conv-cab { border-bottom: 3px solid var(--negro); background: #0b1430; }
+[data-diseno="retro"] .conv-titulo { font-family: var(--pixel); font-weight: 700; font-size: 17px; letter-spacing: .02em; }
+[data-diseno="retro"] .herr button { border: 2px solid var(--borde2); font-family: var(--chico); font-size: 10.5px; }
+[data-diseno="retro"] .herr button.on { background: var(--acento); color: var(--sobre-acento); border-color: var(--sobre-acento); }
+[data-diseno="retro"] .mensajes-in { gap: 20px; }
+[data-diseno="retro"] .msg { animation: retro-aparece .16s steps(3); }
+@keyframes retro-aparece { from { opacity: 0; transform: translateY(6px); } }
+[data-diseno="retro"] .msg.ia .av { width: 48px; height: 48px; background: var(--sprite) center / 76% no-repeat, #182654; color: transparent; font-size: 0;
+  border: 2px solid var(--texto); box-shadow: var(--sombra-chica); image-rendering: pixelated; }
+[data-diseno="retro"] .msg.ia .cuerpo { background: var(--panel); border: 3px solid var(--texto); outline: 2px solid var(--negro);
+  box-shadow: inset 0 0 0 2px var(--borde), 5px 5px 0 var(--negro); padding: 12px 16px 10px; }
+[data-diseno="retro"] .msg.ia .cuerpo::before { content: "KLEM"; display: block; font-family: var(--chico); font-size: 11px; color: var(--acento); margin-bottom: 6px; }
+[data-diseno="retro"] .msg.tu .cuerpo { background: #1d2b57; border: 2px solid var(--borde2); padding: 9px 13px; }
+[data-diseno="retro"] .msg.ia .texto { font-size: 15.5px; line-height: 1.6; }
+[data-diseno="retro"] .msg .meta { font-family: var(--chico); font-size: 10px; }
+[data-diseno="retro"] .msg .meta button { font-family: var(--chico); font-size: 10px; }
+[data-diseno="retro"] .texto h2, [data-diseno="retro"] .texto h3 { font-family: var(--pixel); font-weight: 700; color: var(--acento); }
+[data-diseno="retro"] .texto blockquote { font-family: var(--fuente); font-style: normal; font-size: 1em; border-left: 3px solid var(--acento); }
+[data-diseno="retro"] .texto code { background: var(--panel3); }
+[data-diseno="retro"] .md-codigo { border: 2px solid var(--borde2); background: #070d1f; }
+[data-diseno="retro"] .md-codigo-cab { background: var(--panel2); border-bottom: 2px solid var(--borde2); }
+/* herramientas = lista de mision */
+[data-diseno="retro"] .herr-uso { border: 0; background: transparent; margin: 0 0 4px; }
+[data-diseno="retro"] .herr-uso summary { padding: 2px 0; }
+[data-diseno="retro"] .herr-uso summary svg.i { display: none; }
+[data-diseno="retro"] .herr-uso .estado-h { width: auto; height: auto; background: none; animation: none; font-family: var(--chico); font-size: 11px; color: var(--acento); }
+[data-diseno="retro"] .herr-uso .estado-h::before { content: "[…]"; }
+[data-diseno="retro"] .herr-uso.listo .estado-h { color: var(--ok); background: none; }
+[data-diseno="retro"] .herr-uso.listo .estado-h::before { content: "[✓]"; }
+[data-diseno="retro"] .herr-uso summary b { font-family: var(--fuente); font-size: 14px; font-weight: 700; }
+[data-diseno="retro"] .herr-uso pre { border: 2px solid var(--borde); background: #070d1f; margin: 4px 0 8px; }
+[data-diseno="retro"] details.razon summary { font-family: var(--chico); font-size: 10.5px; }
+[data-diseno="retro"] .aprob { border: 3px solid var(--acento); background: #1a1a10; box-shadow: var(--sombra-chica); }
+[data-diseno="retro"] .aprob b { font-family: var(--pixel); font-weight: 700; color: var(--acento); }
+[data-diseno="retro"] .aprob pre { border: 2px solid var(--borde); background: var(--panel); }
+[data-diseno="retro"] .error-chat { border: 2px solid var(--error); }
+[data-diseno="retro"] .adjuntos img { border: 3px solid var(--texto); box-shadow: var(--sombra-chica); }
+[data-diseno="retro"] .adj-chip { border: 2px solid var(--borde2); }
+/* pantalla vacia */
+[data-diseno="retro"] .vacio .logo { width: 72px; height: 72px; }
+[data-diseno="retro"] .vacio h2 { font-family: var(--pixel); font-weight: 700; color: var(--acento); font-size: 34px; }
+[data-diseno="retro"] .sugerencias button { border: 2px solid var(--borde2); background: var(--panel); box-shadow: var(--sombra-chica); font-weight: 700; }
+[data-diseno="retro"] .sugerencias button:hover { border-color: var(--acento); background: var(--panel2); }
+[data-diseno="retro"] .sugerencias button small { font-weight: 400; }
+/* redactor */
+[data-diseno="retro"] .redactor-in { border: 3px solid var(--texto); background: var(--panel); box-shadow: 5px 5px 0 var(--negro); }
+[data-diseno="retro"] .redactor-in:focus-within { border-color: var(--acento); }
+[data-diseno="retro"] .redactor textarea { font-size: 15px; }
+[data-diseno="retro"] .redactor-pie .ayuda { font-family: var(--chico); font-size: 10px; }
+[data-diseno="retro"] .btn-enviar { background: var(--acento); color: var(--sobre-acento); border: 2px solid var(--sobre-acento); box-shadow: var(--sombra-chica); }
+[data-diseno="retro"] .btn-enviar:active { transform: translate(3px, 3px); box-shadow: none; }
+[data-diseno="retro"] .btn-enviar:disabled { background: var(--panel3); color: var(--tenue); border-color: var(--borde2); box-shadow: none; }
+[data-diseno="retro"] .btn-enviar.parar { background: var(--error); color: #1a0505; }
+[data-diseno="retro"] .cursor::after { content: "▼"; font-size: .7em; animation: retro-cursor .8s steps(2) infinite; }
+/* galeria y visor */
+[data-diseno="retro"] .gal-barra { border-bottom: 2px solid var(--borde); }
+[data-diseno="retro"] .gal-barra button { font-family: var(--chico); font-size: 11px; }
+[data-diseno="retro"] .gal-barra button.activa { background: var(--acento); color: var(--sobre-acento); }
+[data-diseno="retro"] .gal-item.elegido { box-shadow: inset 0 0 0 4px var(--acento); }
+
+/* =====================================================================================================================
+   TALLER NOCTURNO
+   ===================================================================================================================== */
+html:root[data-diseno="taller"] {
+  color-scheme: dark;
+  --bg: #121417; --bg2: #15181c; --panel: #171a1e; --panel2: #1e2228; --panel3: #2a2e35;
+  --borde: #262a31; --borde2: #343943;
+  --texto: #e8e3d8; --suave: #8f939a; --tenue: #61656c;
+  --acento: #f2a93b; --acento-fuerte: #f2a93b; --acento-suave: rgba(242, 169, 59, .12); --acento2: #d98f2b;
+  --sobre-acento: #1a1204;
+  --ok: #86b592; --ok-suave: rgba(134, 181, 146, .12); --aviso: #f2a93b; --aviso-suave: rgba(242, 169, 59, .1);
+  --error: #e2705f; --error-suave: rgba(226, 112, 95, .12);
+  --sombra: 0 12px 30px rgba(0, 0, 0, .5); --sombra-chica: none;
+  --radio: 2px; --radio-chico: 2px;
+  --fuente: "IBM Plex Sans", system-ui, sans-serif;
+  --serif: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+[data-diseno="taller"] body { font-feature-settings: normal; }
+[data-diseno="taller"] .riel { background: var(--panel); }
+[data-diseno="taller"] .logo { background: transparent; color: var(--acento); font-family: var(--mono); font-style: normal; font-weight: 600; font-size: 15px;
+  border: 1px solid var(--borde2); border-radius: 2px; }
+[data-diseno="taller"] .marca b { font-family: var(--mono); font-weight: 600; font-size: 16px; text-transform: lowercase; letter-spacing: -.02em; }
+[data-diseno="taller"] .marca small { font-family: var(--mono); text-transform: lowercase; letter-spacing: 0; }
+[data-diseno="taller"] .tab { font-family: var(--mono); font-size: 13px; font-weight: 400; text-transform: lowercase; padding: 5px 10px; border-radius: 0; }
+[data-diseno="taller"] .tab svg.i { width: 15px; height: 15px; opacity: .55; }
+[data-diseno="taller"] .tab.activa { background: var(--panel2); }
+[data-diseno="taller"] .tab.activa::before { top: 0; bottom: 0; border-radius: 0; }
+[data-diseno="taller"] .medidor { font-family: var(--mono); font-size: 11px; grid-template-columns: 58px 1fr auto; }
+[data-diseno="taller"] .medidor .tubo { height: 7px; border-radius: 0; background: repeating-linear-gradient(90deg, #2a2e35 0 9px, transparent 9px 11px); }
+[data-diseno="taller"] .medidor .tubo i { border-radius: 0; background: repeating-linear-gradient(90deg, var(--texto) 0 9px, transparent 9px 11px); opacity: .85; }
+[data-diseno="taller"] .medidor .tubo.alto i { background: repeating-linear-gradient(90deg, var(--acento) 0 9px, transparent 9px 11px); opacity: 1; }
+[data-diseno="taller"] .on .dot, [data-diseno="taller"] .dot.on { background: var(--acento); box-shadow: 0 0 8px var(--acento); }
+[data-diseno="taller"] .btn, [data-diseno="taller"] button.chico, [data-diseno="taller"] .botones button { font-family: var(--mono); font-weight: 400; font-size: 12.5px;
+  text-transform: lowercase; border-radius: 2px; background: transparent; }
+[data-diseno="taller"] .btn.prim, [data-diseno="taller"] button.grande, [data-diseno="taller"] .botones button.grande { background: var(--acento); color: var(--sobre-acento); font-weight: 500; }
+[data-diseno="taller"] .chip { font-family: var(--mono); font-size: 12px; border-radius: 2px; }
+[data-diseno="taller"] .cab-vista h1, [data-diseno="taller"] .apagado h2, [data-diseno="taller"] .vacio h2 { font-family: var(--serif); font-weight: 600; letter-spacing: 0; }
+[data-diseno="taller"] .tarjeta { border-radius: 2px; background: var(--panel); }
+[data-diseno="taller"] .tarjeta h3 { font-family: var(--serif); font-weight: 600; font-size: 16px; }
+[data-diseno="taller"] .tarjeta h3 svg.i { display: none; }
+[data-diseno="taller"] .chat-grupo { font-family: var(--mono); text-transform: lowercase; letter-spacing: 0; font-weight: 400; font-size: 11.5px; }
+[data-diseno="taller"] .chat-item { border-radius: 0; font-size: 13.5px; }
+[data-diseno="taller"] .chat-item.activo { box-shadow: inset 2px 0 var(--acento); background: var(--panel2); }
+[data-diseno="taller"] .conv-titulo { font-family: var(--serif); font-weight: 600; font-size: 17px; }
+[data-diseno="taller"] .herr button { font-family: var(--mono); border-radius: 2px; }
+/* la conversacion se lee como una transcripcion: sin burbujas, con quien habla arriba */
+[data-diseno="taller"] .msg { gap: 0; }
+[data-diseno="taller"] .msg.tu { flex-direction: row; }
+[data-diseno="taller"] .msg .av { display: none; }
+[data-diseno="taller"] .msg.tu .cuerpo { background: none; padding: 0; max-width: 100%; flex: 1; border-radius: 0; }
+[data-diseno="taller"] .msg .cuerpo::before { display: block; font-family: var(--mono); font-size: 12px; margin-bottom: 3px; }
+[data-diseno="taller"] .msg.tu .cuerpo::before { content: "tú"; color: var(--suave); }
+[data-diseno="taller"] .msg.ia .cuerpo::before { content: "klem"; color: var(--acento); }
+[data-diseno="taller"] .msg.tu .meta { justify-content: flex-start; }
+[data-diseno="taller"] .msg .meta, [data-diseno="taller"] .msg .meta button { font-family: var(--mono); }
+[data-diseno="taller"] .msg.ia .texto { font-size: 14.5px; }
+[data-diseno="taller"] .texto h2 { font-family: var(--serif); font-weight: 600; font-size: 1.35em; }
+[data-diseno="taller"] .texto blockquote { font-family: var(--fuente); font-style: normal; font-size: 1em; }
+[data-diseno="taller"] .herr-uso { border: 0; background: transparent; margin: 0 0 2px; border-radius: 0; }
+[data-diseno="taller"] .herr-uso summary { padding: 1px 0; font-family: var(--mono); font-size: 12.5px; }
+[data-diseno="taller"] .herr-uso summary svg.i { display: none; }
+[data-diseno="taller"] .herr-uso summary b { font-weight: 500; color: var(--suave); }
+[data-diseno="taller"] .herr-uso summary b::before { content: "→ "; }
+[data-diseno="taller"] .herr-uso summary .arg { color: var(--texto); }
+[data-diseno="taller"] .herr-uso .estado-h { order: 9; width: auto; height: auto; background: none; animation: none; font-size: 12px; color: var(--acento); }
+[data-diseno="taller"] .herr-uso .estado-h::before { content: "…"; }
+[data-diseno="taller"] .herr-uso.listo .estado-h { color: var(--ok); background: none; }
+[data-diseno="taller"] .herr-uso.listo .estado-h::before { content: "ok"; }
+[data-diseno="taller"] .herr-uso pre { border: 0; border-left: 1px solid var(--borde2); margin: 2px 0 8px 6px; background: transparent; }
+[data-diseno="taller"] .aprob { border: 0; border-left: 2px solid var(--acento); background: #1b1a16; border-radius: 0; font-family: var(--mono); font-size: 13px; }
+[data-diseno="taller"] .redactor-in { border-radius: 2px; box-shadow: none; }
+[data-diseno="taller"] .redactor textarea { font-family: var(--mono); font-size: 13.5px; }
+[data-diseno="taller"] .btn-enviar { border-radius: 2px; }
+[data-diseno="taller"] .sugerencias button { border-radius: 2px; }
+[data-diseno="taller"] .vacio .logo { border-radius: 2px; }
+
+/* ------------------------------------------------------------ boton del diseno (riel y barra del celular) */
+.btn-diseno .txt-diseno { font-size: 11px; }
+@media (max-width: 1100px) { .btn-diseno .txt-diseno { display: none; } }
+/* celular: el boton que abre las herramientas dice cuales estan activas; con Silkscreen no cabia */
+[data-diseno="retro"] .btn-herr { font-family: var(--fuente); font-size: 13px; font-weight: 700; letter-spacing: 0; box-shadow: none; }

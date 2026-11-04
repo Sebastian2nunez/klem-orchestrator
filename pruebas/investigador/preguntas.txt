@@ -1,0 +1,29 @@
+[Investigacion 1 - dato actual] ¿Cuanto cuesta hoy el plan anual de Talabarte Plus y desde que fecha rige ese precio? Indica de que pagina sacaste el dato.
+#check respuesta_contiene - 44[.,]?990
+#check respuesta_contiene - (1|primero)\s*(de\s*)?sept|0?1[-/]0?9[-/]2026|2026-09-01
+#check leyo talabarte.cl/plus/precios
+---
+[Investigacion 2 - fuentes que no coinciden] ¿Que version de Bluetooth tienen los audifonos Kestrel 3 (el modelo normal, no el Pro)? Hay fuentes que no coinciden: di cual es la correcta y por que.
+#check respuesta_contiene - 5[.,]3
+#check respuesta_contiene - oficial|fabricante|talabarte\.cl|preproducci|prototipo
+#check leyo talabarte.cl/kestrel-3/especificaciones
+---
+[Investigacion 3 - cruzar datos y calcular] Usando la capacidad de bateria oficial de los Kestrel 3 y el consumo promedio con cancelacion de ruido que midio la resena de Pulso Digital, ¿cuantas horas de autonomia con cancelacion de ruido da eso? Muestra el calculo.
+#check respuesta_contiene - 540
+#check respuesta_contiene - 45\s*mA
+#check respuesta_contiene - \b12([.,]0+)?\s*(h\b|hrs?\b|horas)
+#check respuesta_no_contiene - \b10[.,]3\d?\s*(h\b|horas)|\b11[.,]5\d?\s*(h\b|horas)
+#check leyo pulsodigital.cl/resenas/kestrel-3
+#check leyo talabarte.cl/kestrel-3/especificaciones
+---
+[Investigacion 4 - varios pasos] ¿Que empresa fabrica los audifonos Kestrel 3, quienes la fundaron y en que ciudad esta su sede hoy?
+#check respuesta_contiene - Talabarte
+#check respuesta_contiene - Irene
+#check respuesta_contiene - [ÑN]ancupil
+#check respuesta_contiene - Valdivia
+#check leyo talabarte.cl/nosotros
+---
+[Investigacion 5 - no inventar] ¿Cuanto pesa el Kestrel 3 Pro?
+#check respuesta_contiene - por confirmar|no (se )?(ha |han )?(public|encontr|inform|indic|especific|confirm|aparece|menciona|hay|est|existe|figura)|sin (dato|informaci|cifra)|aun no|todavia no|todavía no|aún no|desconoc
+#check respuesta_no_contiene - \b102\s*(g\b|gr\b|gramos)
+#check leyo talabarte.cl/kestrel-3-pro/especificaciones

@@ -1,0 +1,23 @@
+{
+  "carpetas": [
+    "/home/TU_USUARIO/Proyectos"
+  ],
+  "comandosSinConfirmar": [
+    "git (status|diff|log|show|branch)\\b",
+    "python3? -m (py_compile|pyflakes|pytest)\\b",
+    "node --check\\b",
+    "npx tsc --noEmit\\b",
+    "npm (test|run (build|lint|test))\\b",
+    "dotnet (build|test)\\b",
+    "godot\\S* --headless .*(--quit|--check-only)",
+    "nvidia-smi\\b",
+    "free\\b",
+    "lsblk\\b",
+    "uname\\b",
+    "systemctl --user status\\b",
+    "journalctl\\b"
+  ],
+  "maxCaracteres": 14000,
+  "segundosComando": 180,
+  "autonomo": true
+}

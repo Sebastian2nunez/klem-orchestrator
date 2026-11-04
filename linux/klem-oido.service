@@ -1,0 +1,19 @@
+# Plantilla: linux/instalar-multimedia.sh oido la copia a ~/.config/systemd/user/klem-oido.service con las rutas reales.
+# Control por voz: escucha la palabra clave "Klem" (Whisper small) y habla con el chat propio (servicios/oido.py).
+[Unit]
+Description=Klem Orchestrator - control por voz (palabra clave "Klem")
+After=klem.service pipewire-pulse.service
+Wants=klem.service
+
+[Service]
+Type=simple
+EnvironmentFile=-@CONF@/entorno
+Environment=PYTHONUNBUFFERED=1
+Environment=OIDO_DATOS=@DATOS@/oido
+ExecStartPre=-/bin/sh -c 'for i in $(seq 60); do [ -d @DATOS@/oido ] && exit 0; sleep 1; done'
+ExecStart=@VENV@/bin/python @KLEM@/servicios/oido.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

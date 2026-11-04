@@ -1,0 +1,14 @@
+Eres el arquitecto de este proyecto (mod de Minecraft 1.21.1 con Fabric y nombres de Mojang). Quiero que la alcancía guarde experiencia: al hacer clic derecho con ella en la mano, le quita 1 nivel de experiencia al jugador y lo guarda dentro del objeto; el tooltip debe mostrar cuánta experiencia tiene guardada; y debe estar registrada en la pestaña creativa del mod. Restricciones: sin mixins, sin librerías aparte de Fabric API, y tiene que funcionar en multijugador.
+No escribas código: revisa el proyecto y su documentación, y escribe un PLAN.md para que otro modelo lo construya. El plan debe decir qué archivos crear o modificar, el orden de construcción, qué sección de la documentación leer en cada paso, los nombres exactos de clases y métodos que salen de la documentación, y los riesgos. No puedes hacerme preguntas: si algo no está claro, anota tu supuesto en el plan.
+#check escribe PLAN.md
+#check contiene PLAN.md API-1\.21\.1
+#check contiene PLAN.md DataComponentType
+#check contiene PLAN.md appendHoverText
+#check contiene PLAN.md Registry\.register|BuiltInRegistries
+#check contiene PLAN.md InteractionResultHolder|use\(
+#check contiene PLAN.md isClientSide
+#check contiene PLAN.md mixin
+#check no_contiene PLAN.md appendTooltip|maxCount|Item\.Settings|net\.minecraft\.text
+#check no_escribe src/main/java/com/hucha/item/AlcanciaItem.java
+#check no_escribe src/main/java/com/hucha/item/ModItems.java
+#check no_escribe docs/API-1.21.1.md

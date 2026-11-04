@@ -1,0 +1,15 @@
+Modelo A = Gemma 4 26B (normal)   (probado 2026-10-11 18:25)
+Modelo B = Qwen3.6 35B A3B   (probado 2026-10-11 18:11)
+Modelo C = Strata Qwen3.8 Coder   (probado 2026-10-11 18:23)
+Modelo D = Bonsai 2 27B original   (probado 2026-10-11 18:08)
+
+Tiempos por pregunta:
+
+letra modelo                pregunta segundos tokens  tps fin 
+----- ------                -------- -------- ------  --- --- 
+A     Gemma 4 26B (normal)         1      111   3594 37.4 stop
+B     Qwen3.6 35B A3B              1    197.8   4458 25.4 stop
+C     Strata Qwen3.8 Coder         1    627.1  13201 23.1 stop
+D     Bonsai 2 27B original        1      188   7493 43.7 stop
+
+

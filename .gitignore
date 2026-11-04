@@ -1,0 +1,29 @@
+# Nunca subir: modelos, salidas, logs, caches, secretos
+.venv/
+*.gguf
+*.safetensors
+*.bin
+*.log
+__pycache__/
+registros/
+orquestador/cola/
+cache-web/
+comfy-workflows/_ultima_imagen.png
+comfy-workflows/_ultimo_pedido.json
+comparaciones/
+para-borrar/
+docs/godot/
+pruebas/*/resultados/
+laboratorio/ayuda-*.txt
+laboratorio/llama-*.log
+.webui_secret_key
+*.antes-*
+# configuraciones reales (se suben los *.ejemplo.json)
+/modelos.json
+# diario personal del sistema: va en el respaldo diario (linux/respaldar.sh), no en git
+/ESTADO.md
+/programador.json
+orquestador/datos/
+/orquestador/orquestador.json
+.env
+.pytest_cache/

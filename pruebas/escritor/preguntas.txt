@@ -1,0 +1,5 @@
+Escribe la escena de apertura (unas 300 palabras) de un videojuego de terror con estética de PlayStation 1: el jugador despierta en una estación de tren vacía de noche. Que se sienta inquietante sin usar sustos fáciles.
+---
+Escribe un diálogo corto (máximo 200 palabras) entre el protagonista y una figura sin rostro sentada en el andén. Debe dejar más preguntas que respuestas y no explicar nada directamente.
+---
+Escribe la descripción de inventario de 3 objetos coleccionables para ese juego de terror PSX. Cada uno: nombre y una o dos líneas de texto, como aparecerían en el menú.

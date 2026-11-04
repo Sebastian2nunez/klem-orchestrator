@@ -1,0 +1,36 @@
+# Pruebas automaticas en cada push y pull request: no cargan modelos ni usan la tarjeta.
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Dependencias
+        run: python -m pip install -r requirements.txt pyflakes
+      - name: Carga de todas las partes del orquestador
+        run: python -c "import runpy; runpy.run_path('orquestador/orquestador.py', run_name='prueba')"
+      - name: Errores de Python (pyflakes)
+        # Las partes comparten un espacio de nombres: los "undefined name" entre partes son esperados
+        run: |
+          python -m pyflakes orquestador terminal servicios motor tests | grep -v "undefined name\|imported but unused\|f-string is missing\|redefinition of unused" > pyflakes.txt || true
+          cat pyflakes.txt
+          test ! -s pyflakes.txt
+      - name: Pruebas (pytest)
+        run: python -m pytest -q tests
+      - name: Markdown del chat (seguridad)
+        run: node tests/markdown.test.js
+      - name: Sintaxis de los scripts de Linux y de la app
+        run: |
+          for f in linux/*.sh; do bash -n "$f"; done
+          for f in orquestador/web/*.js orquestador/sw.js; do node -e "new Function(require('fs').readFileSync('$f','utf8'))"; done

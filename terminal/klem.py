@@ -1,0 +1,586 @@
+#!/usr/bin/env python3
+"""klem: el orquestador de IA local desde la terminal.
+
+  klem estado                    que modelo hay, VRAM, RAM, servicios y ultimos eventos
+  klem modelos                   modelos y roles (el cargado con *)
+  klem cargar tiel | descargar   cambiar de modelo (acepta rol o id, o parte del nombre)
+  klem ask "pregunta"            respuesta en streaming; con tuberia: cat error.log | klem ask "que pasa?"
+  klem chat [-u]                 conversacion en la terminal (se guarda: sigue en la app y en la TUI)
+  klem cmd "describe"            sugiere un comando de shell y pregunta antes de correrlo
+  klem tui                       pantalla completa: chat, VRAM/RAM en vivo, eventos y cola
+  klem log [-f] | eventos [-f]   log del modelo / eventos del orquestador
+  klem errores [-n]   ultimas N lineas de registros/errores.log (por defecto 30)
+  klem cola | servicio X on|off  cola de la noche / iniciar o detener comfyui, voz, habla, freevideo...
+  klem iniciar | detener | reiniciar | abrir
+  klem shell bash|zsh            integracion: Ctrl+G convierte lo que escribiste en un comando
+
+Variables: KLEM_URL (otro PC), KLEM_CLAVE (si el orquestador pide clave), NO_COLOR."""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI))
+from cliente import Cliente, SinOrquestador  # noqa: E402
+
+KLEM = AQUI.parent
+
+# Ruta al log de errores del orquestador: klem errores lo lee sin depender del servidor
+LOG_ERRORES = KLEM / "orquestador" / "registros" / "errores.log"
+
+# ---------------------------------------------------------------- colores
+COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
+
+def c(texto: str, codigo: str) -> str:
+    return f"\033[{codigo}m{texto}\033[0m" if COLOR else texto
+
+
+def tenue(t): return c(t, "2")
+def verde(t): return c(t, "32")
+def amarillo(t): return c(t, "33")
+def rojo(t): return c(t, "31")
+def cian(t): return c(t, "36")
+def negrita(t): return c(t, "1")
+
+
+def barra(usado: float, total: float, ancho: int = 24) -> str:
+    if not total:
+        return ""
+    f = max(0.0, min(1.0, usado / total))
+    llenos = round(f * ancho)
+    col = "32" if f < 0.75 else "33" if f < 0.92 else "31"
+    return c("█" * llenos, col) + tenue("░" * (ancho - llenos))
+
+
+ESTADOS = {"listo": verde("● listo"), "cargando": amarillo("◐ cargando"), "descargando": amarillo("◑ descargando"),
+           "apagado": tenue("○ sin modelo"), "error": rojo("✖ error")}
+
+
+# ---------------------------------------------------------------- comandos
+def cmd_estado(cli: Cliente, a) -> int:
+    e = cli.estado()
+    if a.json:
+        print(json.dumps(e, ensure_ascii=False, indent=2))
+        return 0
+    m = e.get("modelo")
+    print(negrita("Klem Orchestrator") + tenue(f"  ·  {cli.url}  ·  {e.get('sistema', '')}"))
+    linea = ESTADOS.get(e.get("estado"), e.get("estado", "?"))
+    if m:
+        roles = ", ".join(m.get("roles") or []) or "sin rol"
+        linea += f"  {negrita(m['nombre'])} {tenue('(' + roles + ')')}"
+        if e.get("detalle"):
+            linea += tenue(f"  {e['detalle']}")
+    print(linea)
+    ctx = e.get("contexto") or {}
+    if ctx.get("ctx"):
+        print(f"  contexto  {barra(ctx['usado'], ctx['ctx'])} {ctx['usado'] // 1000}k / {ctx['ctx'] // 1000}k")
+    v, r = e.get("vram"), e.get("ram")
+    if v:
+        print(f"  VRAM      {barra(v['usado'], v['total'])} {v['usado'] / 1024:.1f} / {v['total'] / 1024:.1f} GB"
+              + tenue(f"  {v['uso']}%  {v['temp']}°C"))
+    if r:
+        print(f"  RAM       {barra(r['usado'], r['total'])} {r['usado']:.1f} / {r['total']:.1f} GB")
+    s = e.get("servicios") or {}
+    print("  servicios " + "  ".join((verde("●") if on else tenue("○")) + " " + n for n, on in s.items()))
+    if e.get("esperando"):
+        print(amarillo(f"  {e['esperando']} pedido(s) en cola"))
+    if e.get("aprobaciones"):
+        print(amarillo(f"  {len(e['aprobaciones'])} aprobacion(es) pendiente(s): klem tui o la app"))
+    for x in (e.get("avisosConfig") or [])[:4]:
+        print(amarillo("  ! ") + x)
+    ev = (e.get("eventos") or [])[: a.n]
+    if ev:
+        print(tenue("  ── eventos"))
+        for x in ev:
+            print(tenue(f"  {x['hora']} ") + x["texto"][:150])
+    return 0
+
+
+def cmd_modelos(cli: Cliente, a) -> int:
+    cfg, e = cli.config(), cli.estado()
+    actual = (e.get("modelo") or {}).get("id")
+    roles_de: dict[str, list[str]] = {}
+    for rol, mid in cfg["roles"].items():
+        roles_de.setdefault(mid, []).append(rol)
+    for m in cfg["modelos"]:
+        marca = verde("*") if m["id"] == actual else " "
+        aj = cfg["ajustes"].get(m["id"], {})
+        extra = []
+        if m["moe"]:
+            extra.append("MoE")
+        if m["piensa"]:
+            extra.append("piensa")
+        if m["tieneVision"]:
+            extra.append("vision")
+        roles = ", ".join(roles_de.get(m["id"], []))
+        print(f"{marca} {negrita(m['nombre'][:38]):<40} {cian(roles):<22} "
+              + tenue(f"{m['id']}  ctx {aj.get('ctx', '?')} {aj.get('kv', '')}  {' '.join(extra)}"))
+    return 0
+
+
+def _resolver_modelo(cli: Cliente, nombre: str) -> str:
+    cfg = cli.config()
+    if nombre in cfg["roles"] or any(m["id"] == nombre for m in cfg["modelos"]):
+        return nombre
+    n = nombre.lower()
+    hallados = [m["id"] for m in cfg["modelos"] if n in m["id"].lower() or n in m["nombre"].lower()]
+    if len(hallados) == 1:
+        return hallados[0]
+    if not hallados:
+        raise SystemExit(rojo(f"No hay modelo ni rol '{nombre}'. Mira: klem modelos"))
+    raise SystemExit(amarillo(f"'{nombre}' coincide con varios: {', '.join(hallados)}"))
+
+
+def _esperar_carga(cli: Cliente, limite: float = 600) -> int:
+    marcos = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+    t0, i = time.time(), 0
+    while time.time() - t0 < limite:
+        e = cli.estado()
+        if e["estado"] in ("listo", "error", "apagado") and time.time() - t0 > 1.5:
+            if sys.stdout.isatty():
+                print("\r\033[K", end="")
+            if e["estado"] == "listo":
+                print(verde("●") + f" {e['modelo']['nombre']} listo en {time.time() - t0:.0f} s")
+                return 0
+            print(rojo("✖ ") + (e.get("detalle") or "no cargo") + tenue("  (klem log)"))
+            return 1
+        if sys.stdout.isatty():
+            print(f"\r{marcos[i % len(marcos)]} {e['estado']} {tenue(e.get('detalle', ''))}  {time.time() - t0:.0f} s",
+                  end="", flush=True)
+        i += 1
+        time.sleep(0.5)
+    print(rojo("\nSe acabo el tiempo esperando la carga"))
+    return 1
+
+
+def cmd_cargar(cli: Cliente, a) -> int:
+    mid = _resolver_modelo(cli, a.modelo)
+    cli.cargar(mid)
+    return _esperar_carga(cli)
+
+
+def cmd_descargar(cli: Cliente, a) -> int:
+    cli.descargar()
+    print("Modelo descargado: la tarjeta queda libre")
+    return 0
+
+
+def _leer_stdin() -> str:
+    if sys.stdin is None or sys.stdin.isatty():
+        return ""
+    datos = sys.stdin.read()
+    return datos[-60000:]                    # lo ultimo es lo mas util (logs); ~15k tokens maximo
+
+
+def _imprimir_stream(cli: Cliente, mensajes: list, modelo: str, pensar: bool, mostrar_pensamiento: bool) -> str:
+    texto, pensando_mostrado, aviso_visto = [], False, False
+    tty = sys.stdout.isatty()
+    for tipo, t in cli.chat_stream(mensajes, modelo=modelo, pensar=pensar):
+        if tipo == "aviso":
+            if tty and not aviso_visto and t:
+                print(tenue(f"[{t}]"), end="\r", flush=True)
+                aviso_visto = True
+            continue
+        if aviso_visto and tty:
+            print("\033[K", end="")
+            aviso_visto = False
+        if tipo == "pensando":
+            if mostrar_pensamiento:
+                print(tenue(t), end="", flush=True)
+            elif tty and not pensando_mostrado:
+                print(tenue("pensando..."), end="\r", flush=True)
+            pensando_mostrado = True
+        elif tipo == "texto":
+            if pensando_mostrado and not texto and (mostrar_pensamiento or tty):
+                print("\n" if mostrar_pensamiento else "\033[K", end="")
+            texto.append(t)
+            print(t, end="", flush=True)
+        elif tipo == "error":
+            print(rojo(f"\nError: {t}"))
+            break
+    print()
+    return "".join(texto)
+
+
+def cmd_ask(cli: Cliente, a) -> int:
+    entrada = _leer_stdin()
+    pregunta = " ".join(a.pregunta).strip()
+    if not pregunta and not entrada:
+        raise SystemExit("Uso: klem ask \"pregunta\"   (o: algo | klem ask \"que hago con esto?\")")
+    contenido = pregunta if not entrada else f"{pregunta or 'Analiza esto:'}\n\n```\n{entrada}\n```"
+    mensajes = [{"role": "user", "content": contenido}]
+    if a.sistema:
+        mensajes.insert(0, {"role": "system", "content": a.sistema})
+    _imprimir_stream(cli, mensajes, a.modelo, not a.rapido, a.pensamiento)
+    return 0
+
+
+PROMPT_CMD = ("Eres un asistente de terminal. Sistema: {so}, shell: {shell}, carpeta actual: {cwd}. "
+              "Responde SOLO con el comando (una linea, sin explicacion, sin ```), que haga lo que pide el usuario. "
+              "Prefiere comandos seguros y no destructivos. Si no se puede, responde: # no se como")
+
+
+def sugerir_comando(cli: Cliente, descripcion: str, modelo: str) -> str:
+    sistema = PROMPT_CMD.format(so=platform.platform(terse=True), shell=Path(os.environ.get("SHELL", "sh")).name,
+                                cwd=os.getcwd())
+    partes = []
+    for tipo, t in cli.chat_stream([{"role": "system", "content": sistema}, {"role": "user", "content": descripcion}],
+                                   modelo=modelo, pensar=False, max_tokens=300):
+        if tipo == "texto":
+            partes.append(t)
+        elif tipo == "error":
+            raise RuntimeError(t)
+    cmd = "".join(partes).strip().strip("`").strip()
+    if cmd.startswith(("bash\n", "sh\n")):
+        cmd = cmd.split("\n", 1)[1]
+    return cmd.splitlines()[0].strip() if cmd else "# no se como"
+
+
+def cmd_cmd(cli: Cliente, a) -> int:
+    descripcion = " ".join(a.descripcion).strip()
+    if not descripcion:
+        raise SystemExit("Uso: klem cmd \"lista los 5 archivos mas grandes de esta carpeta\"")
+    cmd = sugerir_comando(cli, descripcion, a.modelo)
+    if a.solo:                               # para la integracion con la shell: solo el comando
+        print(cmd)
+        return 0
+    print(cian("$ ") + negrita(cmd))
+    if cmd.startswith("#") or not sys.stdin.isatty():
+        return 0
+    r = input(tenue("¿Lo corro? [s/N/e=editar] ")).strip().lower()
+    if r == "e":
+        try:
+            import readline
+            readline.set_startup_hook(lambda: readline.insert_text(cmd))
+            cmd = input(cian("$ "))
+        finally:
+            try:
+                readline.set_startup_hook()
+            except Exception:
+                pass
+        r = "s"
+    if r in ("s", "si", "sí", "y"):
+        return subprocess.call(cmd, shell=True)
+    return 0
+
+
+def cmd_chat(cli: Cliente, a) -> int:
+    from chat_terminal import _ultimo_chat, chat_interactivo
+    cid = a.id or ((_ultimo_chat(cli) or {}).get("id", "") if a.ultimo else "")
+    return chat_interactivo(cli, a.modelo, cid)
+
+
+def _seguir(funcion, intervalo: float) -> int:
+    try:
+        while True:
+            funcion()
+            time.sleep(intervalo)
+    except KeyboardInterrupt:
+        return 0
+
+
+def cmd_log(cli: Cliente, a) -> int:
+    vistas: list[str] = []
+
+    def mostrar():
+        nonlocal vistas
+        lineas = cli.get("/api/log")["lineas"]
+        nuevas = lineas[len(vistas):] if lineas[:len(vistas)] == vistas else lineas[-a.n:]
+        for l in nuevas:
+            print(l)
+        vistas = lineas
+    mostrar()
+    return _seguir(mostrar, 1.5) if a.f else 0
+
+
+def cmd_eventos(cli: Cliente, a) -> int:
+    vistos: set = set()
+
+    def mostrar():
+        for x in reversed(cli.estado().get("eventos") or []):
+            clave = (x["hora"], x["texto"])
+            if clave not in vistos:
+                vistos.add(clave)
+                print(tenue(x["hora"]) + " " + x["texto"])
+    mostrar()
+    return _seguir(mostrar, 2) if a.f else 0
+
+
+def cmd_errores(cli: Cliente, a) -> int:
+    """Ultimas N lineas de registros/errores.log (sin necesidad de que el orquestador esta corriendo)."""
+    if not LOG_ERRORES.exists():
+        print(tenue("No hay registros/errores.log (sin errores todavia)."))
+        return 0
+    try:
+        texto = LOG_ERRORES.read_text(encoding="utf-8", errors="replace")
+    except OSError as e:
+        print(rojo(f"No pude leer {LOG_ERRORES}: {e}"))
+        return 1
+    lineas = texto.splitlines()
+    mostradas = lineas[-a.n:] if a.n > 0 else lineas
+    print(tenue(f"── {LOG_ERRORES.name}  (ultimas {len(mostradas)} de {len(lineas)} lineas)"))
+    print("\n".join(mostradas))
+    return 0
+
+
+def cmd_cola(cli: Cliente, a) -> int:
+    d = cli.get("/api/cola")
+    cfg = d.get("config") or {}
+    print(negrita("Cola de la noche") + tenue(f"  {cfg.get('desde')}–{cfg.get('hasta')}  ")
+          + (verde("en horario") if d.get("enHorario") else tenue("fuera de horario"))
+          + (tenue(f"  · {d['motivo']}") if d.get("motivo") else ""))
+    iconos = {"pendiente": "○", "trabajando": amarillo("◐"), "listo": verde("●"), "error": rojo("✖"), "cancelado": tenue("–")}
+    items = d.get("items") or []
+    if not items:
+        print(tenue("  (vacia)"))
+    for it in items[-20:]:
+        print(f"  {iconos.get(it['estado'], '?')} {it['tipo']:<10} {it.get('titulo', '')[:70]}"
+              + tenue(f"  {it.get('mensaje', '')[:60]}"))
+    return 0
+
+
+def cmd_servicio(cli: Cliente, a) -> int:
+    accion = "iniciar" if a.accion in ("on", "iniciar", "abrir", "start") else "detener"
+    r = cli.post("/api/servicio", {"nombre": a.nombre, "accion": accion, "abrir": False})
+    print(f"{a.nombre}: {r.get('resultado')}")
+    return 0
+
+
+def _tono(frecs: tuple) -> None:
+    """Pitido corto por los parlantes (subiendo = encendido, bajando = apagado): para el atajo de teclado."""
+    import math
+    import tempfile
+    import wave
+    tasa, muestras = 16000, bytearray()
+    for f in frecs:
+        n = int(tasa * 0.09)
+        for i in range(n):
+            env = min(1.0, min(i, n - i) / tasa * 60)
+            muestras += int(math.sin(2 * math.pi * f * i / tasa) * env * 0.25 * 32767).to_bytes(2, "little", signed=True)
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as t:
+        with wave.open(t, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(tasa)
+            w.writeframes(bytes(muestras))
+    subprocess.run(["paplay", t.name], check=False, stderr=subprocess.DEVNULL)
+    os.unlink(t.name)
+
+
+def cmd_oido(cli: Cliente, a) -> int:
+    """Control por voz (servicio klem-oido): on/off lo dejan asi tambien al reiniciar el PC."""
+    activo = subprocess.run(["systemctl", "--user", "is-active", "--quiet", "klem-oido"]).returncode == 0
+    if a.accion == "estado":
+        print((verde("●") + " Escuchando (di \"Klem, ...\")") if activo else (tenue("○") + " Apagado"))
+        return 0
+    encender = not activo if a.accion == "alternar" else a.accion in ("on", "encender", "activar")
+    if encender:
+        with contextlib.suppress(Exception):                  # sin habla (Whisper+Kokoro) no entiende ni contesta
+            cli.post("/api/servicio", {"nombre": "habla", "accion": "iniciar", "abrir": False})
+    r = subprocess.run(["systemctl", "--user", "enable" if encender else "disable", "--now", "klem-oido"],
+                       capture_output=True, text=True)
+    if r.returncode:
+        print(rojo("No pude: ") + r.stderr.strip())
+        return 1
+    _tono((880, 1320) if encender else (660, 440))
+    print((verde("●") + " Control por voz encendido") if encender else (tenue("○") + " Control por voz apagado"))
+    return 0
+
+
+# ---------------------------------------------------------------- arrancar / apagar
+def _systemd() -> bool:
+    return shutil.which("systemctl") is not None and \
+        (Path.home() / ".config" / "systemd" / "user" / "klem.service").exists()
+
+
+def cmd_iniciar(cli: Cliente, a) -> int:
+    if cli.vivo():
+        print(verde("●") + " El orquestador ya esta corriendo en " + cli.url)
+        return 0
+    if a.aqui or not _systemd():
+        py = KLEM / ".venv" / "bin" / "python"
+        os.execv(str(py if py.exists() else sys.executable),
+                 [str(py if py.exists() else sys.executable), str(KLEM / "orquestador" / "orquestador.py")])
+    subprocess.run(["systemctl", "--user", "start", "klem"], check=True)
+    for _ in range(60):
+        if cli.vivo():
+            print(verde("●") + " Orquestador corriendo en " + cli.url + tenue("   (klem tui · klem estado)"))
+            return 0
+        time.sleep(0.5)
+    print(rojo("No respondio en 30 s.") + " Mira: journalctl --user -u klem -e")
+    return 1
+
+
+def cmd_detener(cli: Cliente, a) -> int:
+    if _systemd():
+        subprocess.run(["systemctl", "--user", "stop", "klem"], check=False)
+    elif cli.vivo():
+        cli.post("/api/apagar", {"todo": True})
+    print("Orquestador detenido")
+    return 0
+
+
+def cmd_reiniciar(cli: Cliente, a) -> int:
+    if _systemd():
+        subprocess.run(["systemctl", "--user", "restart", "klem"], check=False)
+        time.sleep(1)
+        a.aqui = False
+        return cmd_iniciar(cli, a)
+    cmd_detener(cli, a)
+    time.sleep(2)
+    a.aqui = False
+    return cmd_iniciar(cli, a)
+
+
+def cmd_abrir(cli: Cliente, a) -> int:
+    import webbrowser
+    webbrowser.open(f"{cli.url}/app")
+    return 0
+
+
+def cmd_tui(cli: Cliente, a) -> int:
+    try:
+        from tui import correr
+    except ImportError as e:
+        raise SystemExit(f"Falta textual ({e}). Instala:  pip install textual   (o corre linux/instalar.sh)")
+    return correr(cli, a.modelo)
+
+
+SHELL_BASH = r'''# Klem Orchestrator: Ctrl+G convierte lo que escribiste en un comando (no lo corre: lo revisas y das Enter)
+__klem_cmd() {
+  local desc="$READLINE_LINE"
+  [ -z "$desc" ] && return
+  READLINE_LINE="$(klem cmd --solo "$desc" 2>/dev/null)"
+  READLINE_POINT=${#READLINE_LINE}
+}
+bind -x '"\C-g": __klem_cmd'
+# "ia pregunta" pregunta rapido.  "explicar make test" corre ESE comando y explica su salida o su error.
+ia () { klem ask --rapido "$*"; }
+explicar () { "$@" 2>&1 | tail -80 | klem ask --rapido "Corri: $*. Explica el resultado o el error y como arreglarlo."; }
+'''
+
+SHELL_ZSH = r'''# Klem Orchestrator: Ctrl+G convierte lo que escribiste en un comando (no lo corre: lo revisas y das Enter)
+__klem_cmd() {
+  [[ -z "$BUFFER" ]] && return
+  BUFFER="$(klem cmd --solo "$BUFFER" 2>/dev/null)"
+  CURSOR=${#BUFFER}
+}
+zle -N __klem_cmd
+bindkey '^G' __klem_cmd
+ia () { klem ask --rapido "$*"; }
+explicar () { "$@" 2>&1 | tail -80 | klem ask --rapido "Corri: $*. Explica el resultado o el error y como arreglarlo."; }
+'''
+
+
+def cmd_shell(cli: Cliente, a) -> int:
+    print(SHELL_ZSH if a.shell == "zsh" else SHELL_BASH, end="")
+    if sys.stdout.isatty():
+        print(tenue(f"\n# Para activarlo agrega a ~/.{a.shell}rc:   eval \"$(klem shell {a.shell})\""), file=sys.stderr)
+    return 0
+
+
+# ---------------------------------------------------------------- main
+def armar_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="klem", description="Klem Orchestrator desde la terminal",
+                                formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n")[1])
+    sub = p.add_subparsers(dest="comando")
+
+    s = sub.add_parser("estado", help="modelo, VRAM, RAM, servicios y eventos")
+    s.add_argument("-n", type=int, default=6, help="cuantos eventos mostrar")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_estado)
+    sub.add_parser("modelos", help="modelos y roles").set_defaults(fn=cmd_modelos)
+    s = sub.add_parser("cargar", help="cargar un modelo (rol, id o parte del nombre)")
+    s.add_argument("modelo")
+    s.set_defaults(fn=cmd_cargar)
+    sub.add_parser("descargar", help="sacar el modelo de la tarjeta").set_defaults(fn=cmd_descargar)
+
+    for nombre, ayuda in (("ask", "pregunta rapida (acepta tuberia)"), ("preguntar", "igual que ask")):
+        s = sub.add_parser(nombre, help=ayuda)
+        s.add_argument("pregunta", nargs="*")
+        s.add_argument("-m", "--modelo", default=os.environ.get("KLEM_MODELO", "auto"))
+        s.add_argument("-r", "--rapido", action="store_true", help="sin pensar (mas rapido)")
+        s.add_argument("-p", "--pensamiento", action="store_true", help="mostrar el razonamiento")
+        s.add_argument("-s", "--sistema", default="", help="mensaje de sistema")
+        s.set_defaults(fn=cmd_ask)
+
+    s = sub.add_parser("cmd", help="sugiere un comando de shell")
+    s.add_argument("descripcion", nargs="*")
+    s.add_argument("-m", "--modelo", default=os.environ.get("KLEM_MODELO", "chat"))
+    s.add_argument("--solo", action="store_true", help="imprime solo el comando (para la integracion con la shell)")
+    s.set_defaults(fn=cmd_cmd)
+
+    s = sub.add_parser("chat", help="conversacion en la terminal")
+    s.add_argument("-m", "--modelo", default=os.environ.get("KLEM_MODELO", "auto"))
+    s.add_argument("--id", default="", help="seguir una conversacion guardada")
+    s.add_argument("-u", "--ultimo", action="store_true", help="seguir la ultima conversacion")
+    s.set_defaults(fn=cmd_chat)
+
+    s = sub.add_parser("tui", help="pantalla completa interactiva")
+    s.add_argument("-m", "--modelo", default=os.environ.get("KLEM_MODELO", "auto"))
+    s.set_defaults(fn=cmd_tui)
+
+    for nombre, fn, ayuda in (("log", cmd_log, "log del modelo"), ("eventos", cmd_eventos, "eventos del orquestador")):
+        s = sub.add_parser(nombre, help=ayuda)
+        s.add_argument("-f", action="store_true", help="seguir mostrando")
+        s.add_argument("-n", type=int, default=60)
+        s.set_defaults(fn=fn)
+    s = sub.add_parser("errores", help="ultimas N lineas de registros/errores.log")
+    s.add_argument("-n", type=int, default=30, help="cuantas ultimas lineas mostrar (por defecto 30)")
+    s.set_defaults(fn=cmd_errores)
+    sub.add_parser("cola", help="cola de la noche").set_defaults(fn=cmd_cola)
+    s = sub.add_parser("servicio", help="iniciar/detener comfyui, voz, habla, freevideo, openwebui, loralab")
+    s.add_argument("nombre")
+    s.add_argument("accion", choices=["on", "off", "iniciar", "detener"])
+    s.set_defaults(fn=cmd_servicio)
+
+    s = sub.add_parser("oido", help="control por voz (palabra clave Klem): on, off, alternar, estado")
+    s.add_argument("accion", nargs="?", default="estado", choices=["on", "off", "alternar", "estado"])
+    s.set_defaults(fn=cmd_oido)
+
+    s = sub.add_parser("iniciar", help="arrancar el orquestador")
+    s.add_argument("--aqui", action="store_true", help="en esta terminal, sin systemd")
+    s.set_defaults(fn=cmd_iniciar)
+    sub.add_parser("detener", help="apagar el orquestador y lo que abrio").set_defaults(fn=cmd_detener)
+    sub.add_parser("apagar", help="igual que detener").set_defaults(fn=cmd_detener)
+    s = sub.add_parser("reiniciar", help="reiniciar el orquestador")
+    s.set_defaults(fn=cmd_reiniciar, aqui=False)
+    sub.add_parser("abrir", help="abrir la app en el navegador").set_defaults(fn=cmd_abrir)
+    s = sub.add_parser("shell", help="integracion con bash/zsh")
+    s.add_argument("shell", choices=["bash", "zsh"], nargs="?", default=Path(os.environ.get("SHELL", "bash")).name
+                   if Path(os.environ.get("SHELL", "bash")).name in ("bash", "zsh") else "bash")
+    s.set_defaults(fn=cmd_shell)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = armar_parser()
+    a = p.parse_args(argv)
+    if not getattr(a, "fn", None):
+        a = p.parse_args(["estado"])
+    cli = Cliente()
+    try:
+        return a.fn(cli, a) or 0
+    except SinOrquestador as e:
+        print(rojo(str(e)) + tenue("   ·  arrancalo con: klem iniciar"), file=sys.stderr)
+        return 2
+    except RuntimeError as e:
+        print(rojo(f"Error: {e}"), file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print()
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())

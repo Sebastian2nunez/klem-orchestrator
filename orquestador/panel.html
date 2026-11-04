@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orquestador IA</title>
+<script>try { const t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.tema = t; } catch (e) {}
+  try { document.documentElement.dataset.diseno = localStorage.getItem("diseno") || "retro"; } catch (e) {}</script>
+<link rel="stylesheet" href="/web/tema.css">
+<link rel="stylesheet" href="/web/disenos.css">
+<style>
+  /* colores: /web/tema.css (los mismos de la app, con tema claro y oscuro) */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--texto);
+         font: 14px/1.45 var(--fuente); }
+  header { display: flex; align-items: center; gap: 14px; padding: 18px 28px;
+           border-bottom: 1px solid var(--borde); background: var(--bg2); position: sticky; top: 0; z-index: 5; }
+  .logo { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-family: var(--serif); font-style: italic;
+          font-size: 22px; padding-bottom: 2px; background: var(--acento); color: var(--sobre-acento); }
+  header h1 { font-family: var(--serif); font-size: 26px; margin: 0; font-weight: 400; line-height: 1.1; }
+  header .sub { color: var(--suave); font-size: 12.5px; }
+  header .der { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  main { padding: 22px 28px 40px; display: grid; gap: 18px; grid-template-columns: repeat(12, 1fr); max-width: 1500px; margin: 0 auto; }
+  .card { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px 20px; min-width: 0; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--suave); margin: 0 0 14px; font-weight: 600; }
+  .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; } .c6 { grid-column: span 6; }
+  @media (max-width: 1100px) { .c4, .c5, .c6, .c7, .c8 { grid-column: span 12; } main { padding: 16px; } }
+
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 99px; font-size: 12.5px;
+          background: var(--panel2); border: 1px solid var(--borde); color: var(--suave); white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tenue); }
+  .listo .dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .cargando .dot { background: var(--aviso); animation: lat 1s infinite; }
+  .error .dot { background: var(--error); }
+  @keyframes lat { 50% { opacity: .3; } }
+
+  .hero { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+  .hero .nombre { font-size: 24px; font-weight: 600; }
+  .hero .det { color: var(--suave); margin-top: 3px; }
+  .hero .roles { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11.5px; padding: 2px 9px; border-radius: 6px; background: var(--panel3); color: var(--suave); border: 1px solid var(--borde2); }
+  .tag.rol { background: rgba(122,162,255,.12); color: var(--acento); border-color: rgba(122,162,255,.3); }
+  .hero .acciones { margin-left: auto; display: flex; gap: 8px; }
+
+  .medidor { margin-top: 14px; }
+  .medidor .fila { display: flex; justify-content: space-between; color: var(--suave); font-size: 12.5px; margin-bottom: 5px; }
+  .barra { height: 9px; background: var(--panel3); border-radius: 99px; overflow: hidden; border: 1px solid var(--borde); }
+  .barra > div { height: 100%; border-radius: 99px; background: var(--acento); transition: width .6s; }
+  .barra.alto > div { background: var(--error); }
+
+  button { font: inherit; border: 1px solid var(--borde); background: var(--panel2); color: var(--texto);
+           padding: 7px 13px; border-radius: 9px; cursor: pointer; transition: .15s; white-space: nowrap; }
+  button:hover { border-color: var(--borde2); background: var(--panel3); }
+  button.prim { background: var(--acento-fuerte); color: var(--sobre-acento); border: none; font-weight: 600; }
+  button.peligro:hover { border-color: var(--error); color: var(--error); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.chico { padding: 4px 10px; font-size: 12.5px; }
+
+  .modelos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+  .modelo { background: var(--panel2); border: 1px solid var(--borde); border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+  .modelo.activo { border-color: rgba(62,207,142,.55); box-shadow: 0 0 0 1px rgba(62,207,142,.15) inset; }
+  .modelo .tit { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+  .modelo .tit b { font-size: 15px; }
+  .modelo .tags { display: flex; gap: 5px; flex-wrap: wrap; }
+  .modelo .opt { color: var(--tenue); font-size: 12px; }
+  .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .campo label { display: block; color: var(--suave); font-size: 11.5px; margin-bottom: 3px; }
+  input, select { width: 100%; font: inherit; background: var(--bg2); color: var(--texto); border: 1px solid var(--borde);
+                  border-radius: 8px; padding: 6px 9px; }
+  input:focus, select:focus { outline: none; border-color: var(--acento); }
+  .interruptores { display: flex; gap: 16px; }
+  .sw { display: inline-flex; align-items: center; gap: 7px; color: var(--suave); font-size: 12.5px; cursor: pointer; user-select: none; }
+  .sw input { display: none; }
+  .sw i { width: 30px; height: 17px; border-radius: 99px; background: var(--panel3); position: relative; transition: .2s; }
+  .sw i::after { content: ""; position: absolute; width: 13px; height: 13px; left: 2px; top: 2px; border-radius: 50%; background: #fff; transition: .2s; }
+  .sw input:checked + i { background: var(--acento); }
+  .sw input:checked + i::after { left: 15px; background: #fff; }
+  .sw.off { opacity: .4; cursor: default; }
+  .aviso { color: var(--aviso); font-size: 12px; }
+  .modelo .pie { display: flex; gap: 8px; margin-top: auto; }
+
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+  th { color: var(--suave); font-weight: 500; font-size: 12px; }
+  td.rol b { color: var(--acento); }
+  td .desc { color: var(--tenue); font-size: 12px; }
+  .consultas { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--borde); display: grid; gap: 9px; }
+  .consultas .desc { color: var(--tenue); font-size: 12px; line-height: 1.45; }
+  .fila-cons { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--suave); font-size: 12.5px; }
+  .fila-cons select { width: auto; min-width: 70px; }
+  .ctx-libre { display: none; gap: 6px; } .ctx-libre input { flex: 1; min-width: 0; }
+  .aviso-ctx { color: var(--aviso); font-size: 11.5px; margin-top: 5px; line-height: 1.35; }
+  .lista { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }
+  .item { display: flex; gap: 10px; align-items: baseline; font-size: 13px; padding: 6px 8px; border-radius: 8px; background: var(--panel2); }
+  .item .h { color: var(--tenue); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .item .e { margin-left: auto; font-size: 12px; color: var(--suave); white-space: nowrap; }
+  .e.atendiendo, .e.cargando { color: var(--aviso); } .e.listo { color: var(--ok); } .e.error { color: var(--error); }
+  pre { margin: 0; background: var(--bg2); border: 1px solid var(--borde); border-radius: 10px; padding: 12px; max-height: 320px; overflow: auto;
+        font: 12px/1.5 var(--mono); color: var(--suave); white-space: pre-wrap; word-break: break-all; }
+  .serv { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--borde); }
+  .serv:last-child { border-bottom: none; }
+  .serv .n { font-weight: 600; } .serv .u { color: var(--tenue); font-size: 12px; }
+  .serv .acc { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  code { background: var(--panel3); border: 1px solid var(--borde); padding: 2px 7px; border-radius: 6px; font-size: 12.5px; }
+  .ayuda { color: var(--suave); font-size: 13px; line-height: 1.6; }
+  .ayuda b { color: var(--texto); }
+  .toast { position: fixed; bottom: 22px; right: 22px; background: var(--panel2); border: 1px solid var(--acento); padding: 11px 16px;
+           border-radius: 10px; opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; }
+  .toast.ver { opacity: 1; transform: none; }
+  .vacio { color: var(--tenue); font-size: 13px; padding: 6px 2px; }
+  .spinner { width: 15px; height: 15px; border: 2px solid var(--borde); border-top-color: var(--aviso); border-radius: 50%; animation: gira .8s linear infinite; display: inline-block; vertical-align: -2px; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">IA</div>
+  <div>
+    <h1>Orquestador IA</h1>
+    <div class="sub">API para Open WebUI y Cline: <code id="url-api">http://localhost:8080/v1</code></div>
+  </div>
+  <div class="der">
+    <span class="pill" id="pill-estado"><span class="dot"></span><span>conectando…</span></span>
+    <button onclick="accion('/api/comparar', {}, 'Comparador abierto')">Comparar modelos</button>
+    <button class="peligro" onclick="apagar()">Apagar todo</button>
+  </div>
+</header>
+
+<main>
+  <section class="card c8">
+    <h2>Modelo en la tarjeta</h2>
+    <div class="hero">
+      <div>
+        <div class="nombre" id="m-nombre">—</div>
+        <div class="det" id="m-det">Sin modelo cargado. Se carga solo cuando llega un pedido.</div>
+        <div class="roles" id="m-roles"></div>
+      </div>
+      <div class="acciones">
+        <button id="b-recargar" onclick="accion('/api/recargar', {}, 'Recargando con los ajustes nuevos')">Recargar</button>
+        <button id="b-descargar" class="peligro" onclick="accion('/api/descargar', {}, 'Liberando la tarjeta')">Descargar</button>
+      </div>
+    </div>
+    <div class="medidor">
+      <div class="fila"><span>VRAM</span><span id="vram-txt">—</span></div>
+      <div class="barra" id="vram-barra"><div style="width:0%"></div></div>
+    </div>
+    <div class="medidor">
+      <div class="fila"><span>RAM</span><span id="ram-txt">—</span></div>
+      <div class="barra" id="ram-barra"><div style="width:0%"></div></div>
+    </div>
+  </section>
+
+  <section class="card c4">
+    <h2>Servicios</h2>
+    <div class="serv">
+      <span class="pill" id="s-openwebui"><span class="dot"></span></span>
+      <div><div class="n">Open WebUI</div><div class="u">localhost:3000</div></div>
+      <div class="acc">
+        <button class="chico" onclick="window.open('http://localhost:3000')">Abrir</button>
+        <button class="chico" id="sb-openwebui" onclick="servicio('openwebui')">—</button>
+      </div>
+    </div>
+    <div class="serv">
+      <span class="pill" id="s-comfyui"><span class="dot"></span></span>
+      <div><div class="n">ComfyUI</div><div class="u">localhost:8188 · usa VRAM</div></div>
+      <div class="acc">
+        <button class="chico" onclick="window.open('http://localhost:8188')">Abrir</button>
+        <button class="chico" id="sb-comfyui" onclick="servicio('comfyui')">—</button>
+      </div>
+    </div>
+    <div class="serv" style="flex-wrap:wrap; gap:12px">
+      <label class="sw"><input type="checkbox" id="auto-openwebui" onchange="guardarGeneral()"><i></i>Abrir Open WebUI al iniciar</label>
+      <label class="sw"><input type="checkbox" id="auto-comfyui" onchange="guardarGeneral()"><i></i>Abrir ComfyUI al iniciar</label>
+    </div>
+    <div class="serv">
+      <div style="flex:1"><div class="n" style="font-weight:500">Liberar la tarjeta tras</div><div class="u">minutos sin uso (0 = nunca)</div></div>
+      <input type="number" id="idle" min="0" step="5" style="width:80px" onchange="guardarGeneral()">
+    </div>
+  </section>
+
+  <section class="card c12">
+    <h2>Modelos</h2>
+    <div class="modelos" id="modelos"></div>
+  </section>
+
+  <section class="card c5">
+    <h2>Roles</h2>
+    <table id="roles"></table>
+    <div class="consultas">
+      <label class="sw"><input type="checkbox" id="cons-activo" onchange="guardarConsultas()"><i></i>Los modelos pueden consultarse entre ellos</label>
+      <div class="fila-cons">Máximo de consultas por pedido
+        <select id="cons-max" onchange="guardarConsultas()"><option>1</option><option>2</option><option>3</option><option>5</option><option>8</option></select></div>
+      <div class="desc">Cuando un modelo necesita una segunda opinión o algo que otro hace mejor, el orquestador cambia de modelo, pregunta, y vuelve. Se ve en Actividad.</div>
+    </div>
+    <div class="ayuda" style="margin-top:14px">
+      <b>Cline:</b> proveedor <i>OpenAI Compatible</i>, Base URL <code>http://localhost:8080/v1</code>.
+      Activa “usar modelos distintos para Plan y Act” y pon <code>arquitecto</code> en Plan y <code>constructor</code> en Act.<br>
+      <b>Open WebUI:</b> la conexión a <code>http://localhost:8080/v1</code> ya sirve; elige <code>chat</code>, <code>auto</code> (elige solo según lo que pidas) o cualquier rol en el selector de modelo.
+    </div>
+  </section>
+
+  <section class="card c7">
+    <h2>Actividad</h2>
+    <div class="lista" id="actividad"><div class="vacio">Sin pedidos todavía.</div></div>
+    <h2 style="margin-top:18px">Eventos</h2>
+    <div class="lista" id="eventos"></div>
+  </section>
+
+  <section class="card c12">
+    <h2 style="display:flex;align-items:center;gap:10px">Pedidos: dónde se van los segundos <button class="chico" onclick="cargarTrazas()">Actualizar</button></h2>
+    <div class="ayuda" id="trazas-resumen" style="margin-bottom:8px">—</div>
+    <div style="overflow-x:auto"><table id="trazas" style="font-size:13px;white-space:nowrap"></table></div>
+  </section>
+
+  <section class="card c12">
+    <h2 style="display:flex;align-items:center;gap:10px">Registro del modelo <button class="chico" onclick="cargarLog()">Actualizar</button></h2>
+    <pre id="log">—</pre>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+let CFG = null, EST = null, editando = false;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("ver"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("ver"), 2600); }
+async function api(url, datos) {
+  const r = await fetch(url, datos === undefined ? {} : { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(datos) });
+  return r.json();
+}
+async function accion(url, datos, msg) { const r = await api(url, datos); if (r && r.error) toast(r.error); else if (msg) toast(msg); refrescar(); }
+function dur(s) { if (!s) return ""; const m = Math.floor(s / 60); return m ? `${m} min ${s % 60} s` : `${s} s`; }
+
+function pintarEstado(e) {
+  EST = e;
+  const pill = $("pill-estado");
+  const txt = { apagado: "sin modelo", cargando: "cargando…", listo: "listo", error: "error" }[e.estado] || e.estado;
+  pill.className = "pill " + e.estado;
+  pill.innerHTML = `<span class="dot"></span><span>${txt}${e.esperando ? ` · ${e.esperando} en cola` : ""}</span>`;
+  if (e.modelo) {
+    $("m-nombre").innerHTML = (e.estado === "cargando" ? '<span class="spinner"></span> ' : "") + esc(e.modelo.nombre);
+    let det = e.detalle;
+    if (e.estado === "listo") det += ` · cargado hace ${dur(e.segundos)}`;
+    if (e.estado === "cargando") det += ` · ${e.segundos} s cargando`;
+    if (e.actual) det += ` · atendiendo "${esc(e.actual.pide)}"`;
+    $("m-det").textContent = det;
+    $("m-roles").innerHTML = e.modelo.roles.map(r => `<span class="tag rol">${esc(r)}</span>`).join("");
+  } else {
+    $("m-nombre").textContent = e.estado === "error" ? "Error" : "—";
+    $("m-det").textContent = e.estado === "error" ? e.detalle : "Sin modelo cargado. Se carga solo cuando llega un pedido.";
+    $("m-roles").innerHTML = "";
+  }
+  $("b-descargar").disabled = !e.modelo; $("b-recargar").disabled = !e.modelo || e.estado !== "listo";
+  if (e.vram) {
+    const p = e.vram.usado / e.vram.total * 100;
+    $("vram-txt").textContent = `${(e.vram.usado/1024).toFixed(1)} / ${(e.vram.total/1024).toFixed(1)} GB · GPU ${e.vram.uso}% · ${e.vram.temp} °C`;
+    $("vram-barra").firstElementChild.style.width = p + "%"; $("vram-barra").classList.toggle("alto", p > 94);
+  }
+  if (e.ram) {
+    const p = e.ram.usado / e.ram.total * 100;
+    $("ram-txt").textContent = `${e.ram.usado} / ${e.ram.total} GB`;
+    $("ram-barra").firstElementChild.style.width = p + "%"; $("ram-barra").classList.toggle("alto", p > 92);
+  }
+  for (const s of ["openwebui", "comfyui"]) {
+    const on = e.servicios[s];
+    $("s-" + s).className = "pill " + (on ? "listo" : "");
+    $("s-" + s).innerHTML = `<span class="dot"></span>${on ? "activo" : "apagado"}`;
+    $("sb-" + s).textContent = on ? "Detener" : "Iniciar";
+  }
+  $("actividad").innerHTML = e.actividad.length ? e.actividad.map(a =>
+    `<div class="item"><span class="h">${a.hora}</span><span title="${esc(a.pregunta || "")}"><b>${esc(a.pide)}</b> → ${esc(a.modelo)}${a.pregunta ? `<div class="desc">${esc(a.pregunta.slice(0, 110))}</div>` : ""}${a.tokens ? `<div class="desc">contexto ~${Math.round(a.tokens / 1000)}k de ${Math.round(a.ctx / 1000)}k${a.recorte ? ` · <span style="color:var(--aviso)">recortado ${esc(a.recorte)}</span>` : ""}</div>` : ""}</span>
+     <span class="e ${a.estado}">${a.estado}${a.segundos ? " · " + a.segundos + " s" : ""}</span></div>`).join("")
+    : '<div class="vacio">Sin pedidos todavía.</div>';
+  $("eventos").innerHTML = e.eventos.map(v => `<div class="item"><span class="h">${v.hora}</span><span>${esc(v.texto)}</span></div>`).join("");
+  document.querySelectorAll(".modelo").forEach(c => c.classList.toggle("activo", !!(e.modelo && c.dataset.id === e.modelo.id)));
+}
+
+function opcionesCtx(m, kv, actual) {
+  const max = (kv === "q4_0" ? (m.ctxMaxQ4 || m.ctxMax) : m.ctxMax) || 32768;
+  const base = [8192, 16384, 32768, 45000, 65536, 70000, 100000, 131072, 140000, 163840, 196608, 262144].filter(v => v <= max || v <= max * 2);
+  if (!base.includes(max)) base.push(max);
+  if (actual && !base.includes(+actual)) base.push(+actual);
+  return base.sort((a, b) => a - b).map(v => `<option value="${v}" ${+actual === v ? "selected" : ""}>${v.toLocaleString("es-CL")}${v === max ? " (máx. medido)" : ""}${v > max ? " ⚠" : ""}</option>`).join("")
+    + `<option value="otro">Otro valor…</option>`;
+}
+function maxMedido(m, kv) { return (kv === "q4_0" ? (m.ctxMaxQ4 || m.ctxMax) : m.ctxMax) || 32768; }
+function elegirCtx(id, sel) {
+  if (sel.value !== "otro") return cambiar(id, "ctx", +sel.value);
+  const caja = sel.parentElement.querySelector(".ctx-libre");
+  caja.style.display = "flex"; sel.style.display = "none"; caja.querySelector("input").focus();
+}
+function ctxLibre(id, input) {
+  const v = Math.round(+input.value);
+  if (!v || v < 1024) { toast("Pon un número de tokens (mínimo 1024)"); return; }
+  cambiar(id, "ctx", v);
+}
+
+function pintarModelos() {
+  const cont = $("modelos");
+  cont.innerHTML = CFG.modelos.map(m => {
+    const a = CFG.ajustes[m.id] || {};
+    const rolesDe = Object.entries(CFG.roles).filter(([r, id]) => id === m.id).map(([r]) => r);
+    const tags = [m.motor === "strata" ? "Strata" : "llama.cpp", m.moe ? "MoE" : null, m.piensa ? "piensa" : null, m.tieneVision ? "visión" : null, m.tieneMtp ? "MTP" : null].filter(Boolean);
+    return `<div class="modelo" data-id="${esc(m.id)}">
+      <div class="tit"><div><b>${esc(m.nombre)}</b><div class="opt">${esc(m.optimizado || "sin optimizar")}</div>${m.laboratorio ? `<div class="opt">Laboratorio ${esc(m.laboratorio)}</div>` : ""}</div>
+        <div class="tags">${rolesDe.map(r => `<span class="tag rol">${esc(r)}</span>`).join("")}</div></div>
+      <div class="tags">${tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+      <div class="campos">
+        <div class="campo"><label>Caché de contexto</label>
+          <select data-k="kv" onchange="cambiar('${m.id}','kv',this.value)">
+            <option value="q8_0" ${a.kv === "q8_0" ? "selected" : ""}>8 bits (más precisa)</option>
+            <option value="q4_0" ${a.kv === "q4_0" ? "selected" : ""}>4 bits (más contexto)</option></select></div>
+        <div class="campo"><label>Contexto (tokens)</label>
+          <select onchange="elegirCtx('${m.id}', this)">${opcionesCtx(m, a.kv, a.ctx)}</select>
+          <div class="ctx-libre"><input type="number" min="1024" step="1024" value="${a.ctx}" onkeydown="if(event.key==='Enter')ctxLibre('${m.id}',this)"><button class="chico" onclick="ctxLibre('${m.id}',this.previousElementSibling)">OK</button></div>
+          ${a.ctx > maxMedido(m, a.kv) ? `<div class="aviso-ctx">Más de lo medido (${maxMedido(m, a.kv).toLocaleString("es-CL")}). Si no cabe en la tarjeta se pone lento: mira la VRAM al cargar.</div>` : ""}</div>
+        ${m.piensa ? `<div class="campo"><label>Tope de pensamiento</label>
+          <select onchange="cambiar('${m.id}','topePensar',+this.value)">
+            ${[[1500,"1500"],[3000,"3000"],[5000,"5000"],[8000,"8000"],[-1,"sin tope"]].map(([v,t]) => `<option value="${v}" ${a.topePensar === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>` : ""}
+        ${m.piensa && m.motor !== "strata" ? `<div class="campo"><label>Esfuerzo</label>
+          <select onchange="cambiar('${m.id}','esfuerzo',this.value)">
+            <option value="xhigh" ${a.esfuerzo === "xhigh" ? "selected" : ""}>xhigh</option>
+            <option value="medium" ${a.esfuerzo === "medium" ? "selected" : ""}>medium</option>
+            <option value="ninguno" ${a.esfuerzo === "ninguno" ? "selected" : ""}>sin pensar</option></select></div>` : ""}
+      </div>
+      <div class="interruptores">
+        <label class="sw ${m.tieneVision ? "" : "off"}"><input type="checkbox" ${a.vision ? "checked" : ""} ${m.tieneVision ? "" : "disabled"} onchange="cambiar('${m.id}','vision',this.checked)"><i></i>Visión</label>
+        <label class="sw ${m.tieneMtp ? "" : "off"}"><input type="checkbox" ${a.mtp !== false ? "checked" : ""} ${m.tieneMtp ? "" : "disabled"} onchange="cambiar('${m.id}','mtp',this.checked)"><i></i>MTP</label>
+      </div>
+      ${a.vision && m.tieneVision ? '<div class="aviso">La visión ocupa ~0,6 GB: si no cabe, baja el contexto.</div>' : ""}
+      <div class="pie">
+        <button class="prim chico" onclick="accion('/api/cargar', {modelo:'${m.id}'}, 'Cargando ${esc(m.nombre)}')">Cargar ahora</button>
+        ${m.motor !== "strata" ? `<button class="chico" onclick="optimizar('${m.id}')">Optimizar</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+  if (EST) pintarEstado(EST);
+}
+
+function pintarRoles() {
+  $("roles").innerHTML = `<tr><th>Rol</th><th>Modelo</th></tr>` + Object.entries(CFG.roles).map(([rol, id]) =>
+    `<tr><td class="rol"><b>${esc(rol)}</b><div class="desc">${esc(CFG.descripcionRoles[rol] || "")}</div></td>
+     <td><select onchange="cambiarRol('${rol}', this.value)">${CFG.modelos.map(m => `<option value="${m.id}" ${m.id === id ? "selected" : ""}>${esc(m.nombre)}</option>`).join("")}</select></td></tr>`).join("")
+    + `<tr><td class="rol"><b>auto</b><div class="desc">${esc(CFG.descripcionAuto || "")}</div></td><td class="desc">según el pedido</td></tr>`;
+  $("cons-activo").checked = !!CFG.consultas.activo;
+  $("cons-max").value = String(CFG.consultas.maxPorPedido);
+}
+
+async function cargarConfig() {
+  CFG = await api("/api/config");
+  $("url-api").textContent = `http://localhost:${CFG.puerto}/v1`;
+  $("auto-openwebui").checked = !!CFG.autoarranque.openwebui;
+  $("auto-comfyui").checked = !!CFG.autoarranque.comfyui;
+  $("idle").value = CFG.descargarTrasMinutos;
+  pintarModelos(); pintarRoles();
+}
+async function guardar(msg) { await api("/api/config", { roles: CFG.roles, ajustes: CFG.ajustes, autoarranque: CFG.autoarranque, descargarTrasMinutos: CFG.descargarTrasMinutos, consultas: CFG.consultas }); if (msg) toast(msg); }
+async function guardarConsultas() { CFG.consultas = { activo: $("cons-activo").checked, maxPorPedido: +$("cons-max").value }; await guardar(CFG.consultas.activo ? "Consultas entre modelos activadas" : "Consultas desactivadas"); }
+async function cambiar(id, k, v) {
+  CFG.ajustes[id][k] = v;
+  if (k === "kv") { const m = CFG.modelos.find(x => x.id === id); const antes = maxMedido(m, v === "q4_0" ? "q8_0" : "q4_0"); if (CFG.ajustes[id].ctx === antes) CFG.ajustes[id].ctx = maxMedido(m, v); }
+  await guardar(EST && EST.modelo && EST.modelo.id === id ? "Guardado. Usa “Recargar” para aplicarlo ahora" : "Guardado. Se aplica la próxima vez que cargue");
+  pintarModelos();
+}
+async function cambiarRol(rol, id) { CFG.roles[rol] = id; await guardar(`Rol ${rol} → ${CFG.modelos.find(m => m.id === id).nombre}`); pintarModelos(); }
+async function guardarGeneral() {
+  CFG.autoarranque = { openwebui: $("auto-openwebui").checked, comfyui: $("auto-comfyui").checked };
+  CFG.descargarTrasMinutos = +$("idle").value || 0;
+  await guardar("Guardado");
+}
+async function servicio(n) { const on = EST && EST.servicios[n]; toast(on ? "Deteniendo…" : "Iniciando… (Open WebUI tarda cerca de un minuto)"); await api("/api/servicio", { nombre: n, accion: on ? "detener" : "iniciar" }); setTimeout(refrescar, 1500); }
+async function optimizar(id) {
+  if (!confirm("El optimizador descarga el modelo actual y abre una consola. Durará 10 a 30 minutos y la tarjeta queda ocupada. ¿Seguir?")) return;
+  await accion("/api/optimizar", { modelo: id }, "Optimizador abierto en otra ventana");
+}
+async function apagar() {
+  if (!confirm("¿Apagar el modelo, Open WebUI, ComfyUI y el orquestador?")) return;
+  await api("/api/apagar", { todo: true }); toast("Apagando…");
+  setTimeout(() => document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;color:var(--suave)">Orquestador apagado. Puedes cerrar esta pestaña.</div>', 900);
+}
+const ETAPAS = [["cola", "En cola"], ["carga", "Cargar modelo"], ["preparar", "Preparar"], ["primerToken", "1er token"], ["generar", "Generar"], ["total", "Total"]];
+const seg = (v) => typeof v === "number" ? v.toFixed(v < 10 ? 2 : 1) + " s" : "—";
+async function cargarTrazas() {
+  const r = await api("/api/trazas?n=40");
+  $("trazas-resumen").textContent = ETAPAS.filter(([k]) => r.resumen[k]).map(([k, n]) => `${n}: ${seg(r.resumen[k].p50)} (p90 ${seg(r.resumen[k].p90)})`).join(" · ") || "Sin pedidos todavía.";
+  $("trazas").innerHTML = "<tr><th>Hora</th><th>Pedido</th><th>Modelo</th>" + ETAPAS.map(([, n]) => `<th>${n}</th>`).join("") + "<th>Tokens</th><th>Notas</th></tr>" +
+    r.pedidos.map(x => `<tr><td>${esc(x.hora)}</td><td>${esc(x.pide)}</td><td>${esc(x.modelo)}</td>` + ETAPAS.map(([k]) => `<td>${seg(x[k])}</td>`).join("") +
+      `<td>${esc(x.tokens ?? "")}</td><td>${esc([x.estado !== "listo" ? x.estado : "", x.recorte ? "recorte " + x.recorte : "", x.releyo ? "releyó " + x.releyo : ""].filter(Boolean).join(" · "))}</td></tr>`).join("");
+}
+async function cargarLog() { const r = await api("/api/log"); $("log").textContent = r.lineas.join("\n") || "—"; $("log").scrollTop = 1e9; }
+async function refrescar() { try { pintarEstado(await api("/api/estado")); } catch (e) { $("pill-estado").className = "pill error"; $("pill-estado").innerHTML = '<span class="dot"></span>sin conexión'; } }
+
+cargarConfig().then(refrescar); cargarLog(); cargarTrazas();
+setInterval(cargarTrazas, 15000);
+setInterval(refrescar, 1500);
+setInterval(() => { if (EST && EST.estado === "cargando") cargarLog(); }, 3000);
+setInterval(() => { const t = document.activeElement && document.activeElement.tagName; if (t !== "SELECT" && t !== "INPUT") cargarConfig(); }, 30000);
+</script>
+</body>
+</html>

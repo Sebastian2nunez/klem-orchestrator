@@ -1,0 +1,51 @@
+Modelo A = Bonsai 2 27B sin filtros   (probado 2026-11-02 17:28)
+Modelo B = Swift Bonsai 2 (piensa menos)   (probado 2026-11-02 17:30)
+Modelo C = Tiel-Coder 35B-A3B Q4_K_XL (prueba)   (probado 2026-11-02 17:32)
+
+Tiempos por pregunta:
+letra pregunta   segundos  tokens    t/s  fin  modelo
+A     1               6.5     271   54.7  stop  Bonsai 2 27B sin filtros
+A     2               3.7     155   55.6  stop  Bonsai 2 27B sin filtros
+A     3               4.2     176   54.6  stop  Bonsai 2 27B sin filtros
+A     4              41.0    2034   55.2  stop  Bonsai 2 27B sin filtros
+A     5               8.3     361   52.6  stop  Bonsai 2 27B sin filtros
+A     6               4.9     209   55.3  stop  Bonsai 2 27B sin filtros
+A     7              10.2     519   55.5  stop  Bonsai 2 27B sin filtros
+A     8               1.9      69   55.3  stop  Bonsai 2 27B sin filtros
+A     9               1.3      60   54.1  stop  Bonsai 2 27B sin filtros
+A     10              1.4      61   54.0  stop  Bonsai 2 27B sin filtros
+A     11              3.3     169   54.5  stop  Bonsai 2 27B sin filtros
+A     12            106.7    5983   56.5  stop  Bonsai 2 27B sin filtros
+A     13             54.3    3024   56.4  stop  Bonsai 2 27B sin filtros
+A     14             11.3     575   56.9  stop  Bonsai 2 27B sin filtros
+A     15              5.3     267   56.9  stop  Bonsai 2 27B sin filtros
+B     1               5.1     219   56.4  stop  Swift Bonsai 2 (piensa menos)
+B     2               5.7     256   57.1  stop  Swift Bonsai 2 (piensa menos)
+B     3               3.9     168   56.7  stop  Swift Bonsai 2 (piensa menos)
+B     4               9.7     461   56.4  stop  Swift Bonsai 2 (piensa menos)
+B     5               9.1     401   56.1  stop  Swift Bonsai 2 (piensa menos)
+B     6               4.7     203   55.9  stop  Swift Bonsai 2 (piensa menos)
+B     7              14.1     703   56.4  stop  Swift Bonsai 2 (piensa menos)
+B     8               3.0     134   56.5  stop  Swift Bonsai 2 (piensa menos)
+B     9               2.8     144   56.3  stop  Swift Bonsai 2 (piensa menos)
+B     10              1.4      64   55.8  stop  Swift Bonsai 2 (piensa menos)
+B     11              2.1     108   56.1  stop  Swift Bonsai 2 (piensa menos)
+B     12             13.0     667   56.3  stop  Swift Bonsai 2 (piensa menos)
+B     13              7.7     400   56.7  stop  Swift Bonsai 2 (piensa menos)
+B     14              6.7     371   56.9  stop  Swift Bonsai 2 (piensa menos)
+B     15              3.3     175   56.8  stop  Swift Bonsai 2 (piensa menos)
+C     1              15.1     245   43.8  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     2              22.7     608   43.0  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     3               5.9     151   44.4  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     4              10.8     310   44.4  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     5              12.1     374   44.6  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     6              13.0     314   44.5  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     7               9.4     364   45.0  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     8               3.7     148   44.9  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     9               1.4      43   45.1  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     10              1.6      55   45.2  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     11              2.4      91   45.1  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     12             19.0     697   44.8  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     13              4.2     171   44.9  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     14              8.5     244   44.9  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)
+C     15              7.5     286   44.7  stop  Tiel-Coder 35B-A3B Q4_K_XL (prueba)

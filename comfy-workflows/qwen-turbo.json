@@ -1,0 +1,114 @@
+{
+ "2": {
+  "inputs": {
+   "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+   "type": "qwen_image",
+   "device": "default"
+  },
+  "class_type": "CLIPLoader",
+  "_meta": {
+   "title": "Cargar CLIP"
+  }
+ },
+ "3": {
+  "inputs": {
+   "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+  },
+  "class_type": "VAELoader",
+  "_meta": {
+   "title": "Cargar VAE"
+  }
+ },
+ "4": {
+  "inputs": {
+   "prompt": "\nAnime style illustration of Rem from Re:Zero, bob hair with two white hair ribbons, blue eyes, wearing her iconic maid outfit: white frilled blouse with blue puffed sleeves, blue dress, blue apron with white frills, white knee socks, leaning forward toward the camera, chest hanging heavily, large breasts, alluring soft expression with a slight smile, upper body composition, soft cinematic lighting, detailed anime art, beautiful face, high quality, 4k",
+   "negative_prompt": "",
+   "resolution": 1024,
+   "clip": [
+    "2",
+    0
+   ]
+  },
+  "class_type": "TextEncodeQwenImage21",
+  "_meta": {
+   "title": "Codificaci\u00f3n de texto Qwen Image 2.1"
+  }
+ },
+ "5": {
+  "inputs": {
+   "width": 1024,
+   "height": 1024,
+   "batch_size": 1
+  },
+  "class_type": "EmptyLatentImage",
+  "_meta": {
+   "title": "Imagen Latente Vac\u00eda"
+  }
+ },
+ "6": {
+  "inputs": {
+   "seed": 357460036573610,
+   "steps": 8,
+   "cfg": 1,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "denoise": 1,
+   "model": [
+    "9",
+    0
+   ],
+   "positive": [
+    "4",
+    0
+   ],
+   "negative": [
+    "4",
+    1
+   ],
+   "latent_image": [
+    "5",
+    0
+   ]
+  },
+  "class_type": "KSampler",
+  "_meta": {
+   "title": "KSampler"
+  }
+ },
+ "7": {
+  "inputs": {
+   "samples": [
+    "6",
+    0
+   ],
+   "vae": [
+    "3",
+    0
+   ]
+  },
+  "class_type": "VAEDecode",
+  "_meta": {
+   "title": "Decodificaci\u00f3n VAE"
+  }
+ },
+ "8": {
+  "inputs": {
+   "filename_prefix": "qwen-turbo-nvfp4",
+   "images": [
+    "7",
+    0
+   ]
+  },
+  "class_type": "SaveImage",
+  "_meta": {
+   "title": "Guardar Imagen"
+  }
+ },
+ "9": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "qwen-image-2.1-turbo-NVFP4.safetensors",
+   "weight_dtype": "default"
+  }
+ }
+}

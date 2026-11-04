@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Klem Orchestrator</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0f0e0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/icono-192.png">
+<link rel="icon" href="/icono-192.png">
+<script>try { const q = new URLSearchParams(location.search).get("tema"); if (q) localStorage.setItem("tema", q);
+  const t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.tema = t; } catch (e) {}
+  try { const d = new URLSearchParams(location.search).get("diseno"); if (d) localStorage.setItem("diseno", d); } catch (e) {}
+  let dis = "retro"; try { dis = localStorage.getItem("diseno") || "retro"; } catch (e) {}
+  document.documentElement.dataset.diseno = dis;</script>
+<link rel="stylesheet" href="/web/tema.css">
+<link rel="stylesheet" href="/web/app.css">
+<link rel="stylesheet" href="/web/disenos.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol><symbol id="i-estudio" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2.5"/><path d="M7 3v18M17 3v18M2 12h20M2 7.5h5M2 16.5h5M17 16.5h5M17 7.5h5"/></symbol><symbol id="i-imagenes" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol><symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m9.5 8.5 5 3.5-5 3.5z" fill="currentColor"/></symbol><symbol id="i-galeria" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></symbol><symbol id="i-trabajos" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol><symbol id="i-proyectos" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></symbol><symbol id="i-quest" viewBox="0 0 24 24"><path d="M2 9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-2-3h-4l-2 3H4a2 2 0 0 1-2-2z"/></symbol><symbol id="i-entrenar" viewBox="0 0 24 24"><path d="M10 2v7.3L4.2 19.1A2 2 0 0 0 6 22h12a2 2 0 0 0 1.8-2.9L14 9.3V2"/><path d="M8.5 2h7M7 16h10"/></symbol><symbol id="i-control" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M12 18h.01"/></symbol><symbol id="i-sistema" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol><symbol id="i-mas" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol><symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol><symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol><symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol><symbol id="i-enviar" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol><symbol id="i-parar" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></symbol><symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol><symbol id="i-nuevo" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-lista" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol><symbol id="i-cerebro" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 0-6 .1 4 4 0 0 0-2.5 5.8 4 4 0 0 0 .6 6.6A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 6 .1 4 4 0 0 1 2.5 5.8 4 4 0 0 1-.6 6.6A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/></symbol><symbol id="i-llave" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol><symbol id="i-repetir" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol><symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol><symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol><symbol id="i-archivo" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol><symbol id="i-voz" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8"/></symbol><symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-archivar" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></symbol><symbol id="i-auto" viewBox="0 0 24 24"><path d="m15 4 5 5L8 21H3v-5L15 4zM13 6l5 5M19 2v3M17.5 3.5h3M5 3v3M3.5 4.5h3"/></symbol><symbol id="i-rayo" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol><symbol id="i-basura" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol><symbol id="i-memoria" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></symbol><symbol id="i-medios" viewBox="0 0 24 24"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 5v14M23 11v2"/></symbol><symbol id="i-musica" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-chispa" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4"/></symbol><symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-robot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M8 4h8M9 13v2M15 13v2"/></symbol><symbol id="i-actividad" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol><symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol><symbol id="i-alerta" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></symbol><symbol id="i-cubo" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></symbol><symbol id="i-izq" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-der" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol></defs></svg>
+
+<aside class="riel">
+  <div class="marca"><div class="logo">K</div><div><b>Klem Orchestrator</b><small>IA local</small></div></div>
+  <nav class="menu">
+      <button class="tab movil" data-v="chat" title="Chat"><svg class="i"><use href="#i-chat"/></svg><span class="txt">Chat</span><span class="dot" id="d-chat"></span></button>
+      <button class="tab movil" data-v="estudio" title="Estudio"><svg class="i"><use href="#i-estudio"/></svg><span class="txt">Estudio</span></button>
+      <button class="tab" data-v="imagenes" title="Imágenes"><svg class="i"><use href="#i-imagenes"/></svg><span class="txt">Imágenes</span><span class="dot" id="d-imagenes"></span></button>
+      <button class="tab movil" data-v="galeria" title="Galería"><svg class="i"><use href="#i-galeria"/></svg><span class="txt">Galería</span></button>
+      <div class="menu-sep"></div><button class="tab movil" data-v="trabajos" title="Trabajos"><svg class="i"><use href="#i-trabajos"/></svg><span class="txt">Trabajos</span><span class="dot" id="d-trabajos"></span></button>
+      <button class="tab" data-v="proyectos" title="Proyectos"><svg class="i"><use href="#i-proyectos"/></svg><span class="txt">Proyectos</span><span class="dot" id="d-proyectos"></span></button>
+      <button class="tab" data-v="quest" title="Quest"><svg class="i"><use href="#i-quest"/></svg><span class="txt">Quest</span></button>
+      <button class="tab" data-v="entrenar" title="Entrenar"><svg class="i"><use href="#i-entrenar"/></svg><span class="txt">Entrenar</span><span class="dot" id="d-entrenar"></span></button>
+      <button class="tab" data-v="control" title="Control"><svg class="i"><use href="#i-control"/></svg><span class="txt">Control</span></button>
+      <button class="tab" data-v="sistema" title="Sistema"><svg class="i"><use href="#i-sistema"/></svg><span class="txt">Sistema</span></button>
+      <button class="tab movil solo-movil-tab" onclick="abrirHoja()" title="Más"><svg class="i"><use href="#i-mas"/></svg><span class="txt">Más</span></button>
+  </nav>
+  <div class="riel-pie">
+    <span class="chip" id="c-modelo" title="Modelo cargado"><span class="dot"></span><span>sin modelo</span></span>
+    <span class="chip carga oculto" id="c-auto" style="cursor:pointer" onclick="mostrar('trabajos')"><span class="dot"></span><span></span></span>
+    <div class="medidor oculto" id="m-ctx" title="Contexto usado por la última respuesta"><span>Contexto</span><span class="tubo" id="t-ctx"><i></i></span><span id="n-ctx">—</span></div>
+    <div class="medidor" title="Memoria de la tarjeta"><span>VRAM</span><span class="tubo" id="t-vram"><i></i></span><span id="n-vram">—</span></div>
+    <div class="medidor" title="Memoria RAM"><span>RAM</span><span class="tubo" id="t-ram"><i></i></span><span id="n-ram">—</span></div>
+    <button class="btn oculto" id="b-ngram" onclick="cambiarNgram()" title="Predicción ngram: adivina el texto copiando lo que ya está en el chat. Acelera al editar código; cambiarlo recarga el modelo.">Ngram</button>
+    <button class="btn" id="b-modo" onclick="cambiarModo('ia')" title="Modo IA: cierra programas pesados y deja los recursos a la IA">Modo IA</button>
+    <button class="btn" id="b-juego" onclick="cambiarModo('juego')" title="Modo juego: descarga la IA y apaga ComfyUI, voz y video para dejarle toda la tarjeta a un juego">Modo juego</button>
+    <div class="riel-botones">
+      <button class="btn btn-diseno" onclick="cambiarDiseno()" title="Cambiar el diseño (Consola retro, Taller nocturno, Estudio oscuro o claro)"><svg class="i"><use href="#i-chispa"/></svg><span class="txt-diseno">Diseño</span></button>
+      <button class="btn icono peligro" onclick="apagarTodo()" title="Apagar la IA (modelo, servicios y orquestador)"><svg class="i"><use href="#i-power"/></svg></button>
+    </div>
+  </div>
+</aside>
+
+<div class="principal">
+  <div class="barra-movil">
+    <div class="logo" style="width:28px;height:28px;font-size:11px;border-radius:9px">W</div>
+    <span class="chip" id="c-modelo-movil"><span class="dot"></span><span>—</span></span>
+    <button class="btn icono fantasma" onclick="cambiarDiseno()" title="Cambiar el diseño"><svg class="i"><use href="#i-chispa"/></svg></button>
+  </div>
+  <div class="vistas">
+  <div class="vista activa" id="v-chat">
+    <div class="chat" id="chat">
+      <div class="chat-lista">
+        <div class="chat-lista-cab">
+          <button class="btn prim" onclick="Chat.nuevo()"><svg class="i"><use href="#i-nuevo"/></svg> <span data-txt="nuevo">Chat nuevo</span></button>
+          <button class="btn icono fantasma solo-movil" onclick="Chat.lista(false)" title="Cerrar"><svg class="i"><use href="#i-lista"/></svg></button>
+        </div>
+        <input class="campo chat-buscar" id="ch-buscar" placeholder="Buscar en tus chats…" style="width:auto">
+        <div class="chat-items" id="ch-items"></div>
+        <div style="padding:8px 12px 12px;border-top:1px solid var(--borde);display:flex;gap:8px"><button class="btn fantasma" style="flex:1" id="ch-archivados" onclick="Chat.verArchivados()"><svg class="i"><use href="#i-archivar"/></svg> Archivados</button><button class="btn fantasma" style="flex:1" id="ch-memoria" onclick="Chat.memoria()" title="Lo que la IA recuerda de ti entre chats"><svg class="i"><use href="#i-memoria"/></svg> Memoria</button></div>
+      </div>
+      <div class="conv">
+        <div class="conv-cab">
+          <button class="btn icono fantasma solo-movil" onclick="Chat.lista(true)" title="Tus chats"><svg class="i"><use href="#i-lista"/></svg></button>
+          <input class="conv-titulo" id="ch-titulo" value="Chat nuevo" title="Cambiar el título">
+          <select id="ch-modelo" title="Modelo o rol que responde"></select>
+          <div class="corte-movil"></div>
+          <button class="btn icono fantasma" id="ch-pensar" title="Pensar antes de responder (más lento, mejor en problemas difíciles)"><svg class="i"><use href="#i-cerebro"/></svg></button>
+          <button class="btn icono fantasma" id="ch-auto" title="Modo automático"><svg class="i"><use href="#i-rayo"/></svg></button>
+          <button class="btn icono fantasma" id="ch-voz" title="Leer las respuestas en voz alta al terminar"><svg class="i"><use href="#i-voz"/></svg></button>
+          <button class="btn icono fantasma" id="ch-carpeta" title="Carpeta del proyecto (para archivos y terminal)"><svg class="i"><use href="#i-proyectos"/></svg></button>
+          <button class="btn icono fantasma" id="ch-archivar" title="Archivar este chat"><svg class="i"><use href="#i-archivar"/></svg></button>
+          <button class="btn icono fantasma" id="ch-borrar" title="Borrar este chat para siempre"><svg class="i"><use href="#i-basura"/></svg></button>
+          <button class="btn fantasma solo-movil btn-herr" id="ch-herr-btn" title="Herramientas de este chat"><svg class="i"><use href="#i-llave"/></svg><span id="ch-herr-n">Herramientas</span></button>
+          <div class="herr" id="ch-herr"></div>
+        </div>
+        <div class="mensajes" id="ch-mensajes"><div class="mensajes-in" id="ch-in"></div></div>
+        <div class="redactor">
+          <div class="redactor-in">
+            <div class="adj-lista" id="ch-adj"></div>
+            <textarea id="ch-texto" rows="1" data-ph="escribe" placeholder="Escribe un mensaje…  (Enter envía · Shift+Enter nueva línea)"></textarea>
+            <div class="redactor-pie">
+              <button class="btn icono fantasma" onclick="document.getElementById('ch-archivo').click()" title="Adjuntar imagen o archivo de texto"><svg class="i"><use href="#i-clip"/></svg></button>
+              <input type="file" id="ch-archivo" multiple class="oculto">
+              <span class="ayuda" id="ch-estado"></span>
+              <button class="btn-enviar" id="ch-enviar" title="Enviar"><svg class="i"><use href="#i-enviar"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="vista" id="v-imagenes">
+    <iframe id="f-imagenes" title="ComfyUI" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+    <div class="apagado oculto" id="a-imagenes"><div class="caja">
+      <div class="spinner oculto" id="s-imagenes"></div>
+      <h2>ComfyUI está apagado</h2><p id="p-imagenes">Se inicia solo cuando lo necesitas. Usa la tarjeta mientras genera.</p>
+      <button onclick="iniciar('comfyui')">Iniciar ComfyUI</button></div></div>
+  </div>
+  <div class="vista" id="v-estudio">
+    <div class="estudio"><div class="cab-vista" style="grid-column:1/-1;padding:0 0 2px"><div><h1>Estudio</h1><p>Video, música, voz y medios. Lo pesado puede quedar para la noche.</p></div></div>
+      <div class="tarjeta" style="grid-column:1/-1;padding:10px 14px">
+        <label style="flex-direction:row;align-items:center;gap:8px;margin:0"><input type="checkbox" id="e-noche" style="width:auto">
+          Dejar para la noche: lo que pidas aquí (video, música, voz) va a la cola y se hace solo en el horario de la noche (pestaña Trabajos).</label>
+      </div>
+      <div class="tarjeta" style="grid-column:1/-1">
+        <h3><svg class="i"><use href="#i-video"/></svg>Serie de tomas</h3>
+        <p class="ayuda">Una historia en varias tomas: revisas un borrador de cada una, rehaces las que no te gusten, y al terminar se remasterizan y se unen.</p>
+        <label>Título<input class="campo" id="se-titulo"></label>
+        <label>Estilo (en inglés, para todas)<input class="campo" id="se-estilo" placeholder="2D hand-drawn anime, cel shading"></label>
+        <label>Personaje (en inglés, se repite en cada toma)<input class="campo" id="se-personaje"></label>
+        <label>Tomas, una por línea (en inglés)<textarea class="campo" id="se-tomas" rows="4"></textarea></label>
+        <label>Imagen para el primer cuadro (opcional)<input type="file" id="se-imagen" accept="image/*"></label>
+        <div class="botones"><button class="grande" onclick="crearSerie()">Hacer borradores</button></div>
+        <div id="w-series" class="ayuda">—</div>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-video"/></svg>Video</h3>
+        <p class="ayuda">Describe que pasa, como se mueve la cámara y (con H3) que se escucha: sonidos, música y diálogos entre comillas. En inglés sale mejor. Tarda varios minutos.</p>
+        <label>Motor<select id="e-vmotor" onchange="motorVideo()"><option value="h3">MiniMax H3 (con audio, mejor calidad)</option><option value="wan">Wan 2.2 (sin audio)</option></select></label>
+        <label>Imagen inicial (opcional: la anima)<input type="file" id="e-vimg" accept="image/*"></label>
+        <label>Qué pasa en el video<textarea id="e-vprompt" placeholder="A red robot runs across a neon city rooftop at night, camera tracking from the side, rain, cinematic lighting"></textarea></label>
+        <div class="fila ancha">
+          <label>Segundos<select id="e-vseg"><option>2</option><option>3</option><option>4</option><option selected>5</option><option class="soloh3">6</option><option class="soloh3">8</option><option class="soloh3">10</option><option class="soloh3" value="15">15</option><option class="soloh3" value="30">30 (en partes)</option><option class="soloh3" value="60">60 (en partes, ~1 hora)</option></select></label>
+          <label>Calidad<select id="e-vcal"></select></label>
+          <label id="e-vprefl" title="La 2a pasada es la parte cara (~100 s por paso a 1344x768). Con 2 pasos ahorras 1,5-2 min por video. Para comparar: haz un borrador y remasterizalo con 3 y con 2.">Refinado<select id="e-vpref"><option value="3">3 pasos (calidad)</option><option value="2">2 pasos (más rápido)</option></select></label>
+        </div>
+        <label id="e-vescl">Escenas para videos largos (opcional, una por línea: que pasa en cada parte de ~15 s)<textarea id="e-vesc2" placeholder="The fox wakes up in its den and sniffs the cold air.&#10;It runs across a frozen lake, ice cracking under its paws.&#10;It reaches a hill and howls at the rising sun."></textarea></label>
+        <details id="e-vvoz"><summary>Voces (opcional)</summary>
+          <label>Voces de los personajes (experimental; una o varias: Personaje = voz)<input id="e-vvper" placeholder="Alicia = mi_voz, Bruno = narrador_viejo"></label>
+          <p class="ayuda" id="e-vvlista"></p>
+          <p class="ayuda">En el texto de arriba escribe lo que dice cada personaje entre comillas. Si subiste una imagen inicial, con voces se usa como referencia de como se ven (no como primer cuadro).</p>
+          <label><span>Narración encima del video (voz en off; ~2,5 palabras por segundo). Para varias voces, una línea por frase: <i>voz: texto</i></span><textarea id="e-vnar" placeholder="En lo profundo del bosque, un pequeno zorro despierta...&#10;narrador_viejo: Nadie sabia de donde venia.&#10;Vivian: Yo si lo sabia."></textarea></label>
+          <div class="fila">
+            <label>Voz del narrador<select id="e-vvnar"></select></label>
+            <label>Volumen del sonido original<select id="e-vvol"><option value="0.2">Bajo</option><option value="0.35" selected>Medio</option><option value="0.6">Alto</option></select></label>
+          </div>
+        </details>
+        <details id="e-vh3extra"><summary>Extras H3: LoRAs, VR180 y cambio de personaje</summary>
+          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="e-vvr"> VR180 3D para el Quest (1536x672; el archivo termina en _180_LR.mp4)</label>
+          <label>Cambiar un personaje de un video ya hecho (sube el video aquí y la imagen del personaje nuevo en "Imagen inicial"; máximo 15 s, mejor 4-5 s)<input type="file" id="e-vvid" accept="video/*"></label>
+          <label>A quién reemplazar (en inglés sale mejor)<input id="e-vquien" placeholder="the man in the blue jacket"></label>
+          <p class="ayuda">Con un video, "Que pasa en el video" es opcional (detalles extra). La voz y el sonido siguen el video original.</p>
+          <div id="e-vloras"><p class="ayuda">Cargando LoRAs...</p></div>
+        </details>
+        <div class="fila" id="e-vopwan">
+          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="e-vturbo" checked> Turbo (4 pasos, si esta instalado)</label>
+          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="e-vesc"> Agrandar x2 al final</label>
+        </div>
+        <div class="botones"><button class="grande" onclick="crearEstudio('video')" style="flex:1">Generar video</button>
+          <button class="grande" onclick="crearEstudio('video', { borrador: true })" style="flex:1" title="Solo la primera pasada (H3): mucho más rápido y en menor resolucion. Si te gusta, lo remasterizas.">Borrador rápido</button></div>
+        <p class="ayuda">Borrador: haz varios, mira cuál te gusta y toca <b>Remasterizar</b> solo en ese (mismo video, en alta). Solo con H3 y hasta 15 s.</p>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-musica"/></svg>Música <small style="color:var(--tenue);font-weight:400">ACE-Step 1.5</small></h3>
+        <p class="ayuda">Estilo en inglés (género, instrumentos, voz). Letra con [Verse] y [Chorus]; vacía = instrumental.</p>
+        <label>Estilo<input id="e-mest" placeholder="upbeat synthwave, female vocals, 80s drums, energetic"></label>
+        <label>Letra<textarea id="e-mlet" placeholder="[Verse]&#10;Corre por la ciudad de neon...&#10;[Chorus]&#10;..."></textarea></label>
+        <div class="fila">
+          <label>Segundos<input id="e-mseg" type="number" value="60" min="10" max="300"></label>
+          <label>Idioma<select id="e-midi"><option value="es" selected>Español</option><option value="en">Inglés</option><option value="ja">Japonés</option></select></label>
+          <label>BPM<input id="e-mbpm" type="number" value="120" min="40" max="220"></label>
+          <label>Tono<select id="e-mton"><option>C major</option><option>G major</option><option>D major</option><option>A minor</option><option>E minor</option><option>D minor</option></select></label>
+        </div>
+        <button class="grande" onclick="crearEstudio('musica')">Generar música</button>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-voz"/></svg>Voz</h3>
+        <p class="ayuda" id="e-vozaviso">Convierte texto en voz. Puedes usar una voz predefinida (dale un tono), crear una voz describiéndola o clonar una voz subiendo un audio. Clona solo tu voz o la de alguien que te dio permiso.</p>
+        <label><span>Texto (para un diálogo con varias voces, una línea por frase: <i>voz: texto</i>)</span><textarea id="e-ztexto" placeholder="Hola, bienvenidos a mi canal. Hoy les voy a mostrar...&#10;Ryan: Y yo los acompano."></textarea></label>
+        <div class="fila">
+          <label>Voz<select id="e-zvoz"></select></label>
+          <label>Idioma<select id="e-zidi"><option value="es">Español</option><option value="en">Inglés</option><option value="ja">Japonés</option><option value="pt">Portugués</option><option value="fr">Francés</option><option value="it">Italiano</option><option value="de">Alemán</option><option value="ko">Coreano</option><option value="zh">Chino</option><option value="auto">Automático</option></select></label>
+        </div>
+        <label id="e-zestl">Tono (voces predefinidas) o como es la voz (voz descrita)<input id="e-zest" placeholder="alegre y con energía, ritmo rápido"></label>
+        <button class="grande" onclick="crearVoz()">Generar voz</button>
+        <details style="margin-top:10px"><summary>Clonar una voz desde un audio</summary>
+          <p class="ayuda">Audio limpio de 10 a 30 segundos, una sola persona, sin música (WAV, MP3, OGG o FLAC).</p>
+          <label>Nombre<input id="e-znom" placeholder="mi_voz"></label>
+          <label>Audio<input type="file" id="e-zarch" accept="audio/*"></label>
+          <label>Texto exacto que dice el audio (opcional, mejora mucho el parecido)<textarea id="e-zref"></textarea></label>
+          <button onclick="subirVoz()">Guardar voz</button>
+        </details>
+        <details style="margin-top:6px"><summary>Crear una voz describiéndola</summary>
+          <label>Nombre<input id="e-dnom" placeholder="narrador_viejo"></label>
+          <label>Como es la voz<input id="e-ddesc" placeholder="hombre mayor, voz grave y ronca, habla lento y con calma"></label>
+          <button onclick="disenarVoz()">Crear voz</button>
+        </details>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-medios"/></svg>Medios</h3>
+        <p class="ayuda">Sube un video, audio o imagen y elige que hacer. Lo mismo que la herramienta Medios del chat.</p>
+        <label>Archivo<input type="file" id="m-arch" accept="video/*,audio/*,image/*"></label>
+        <label>Acción<select id="m-acc" onchange="medAcc()">
+          <option value="audio">Sacar el audio</option><option value="recortar">Recortar</option>
+          <option value="convertir">Convertir</option><option value="transcribir">Transcribir (lo que se dice)</option>
+          <option value="ver_video">Describir lo que se ve</option><option value="clonar_voz">Clonar la voz</option>
+          <option value="cuadros">Sacar cuadros</option><option value="modelo_3d">Modelo 3D (desde imagen)</option></select></label>
+        <div class="fila">
+          <label class="m-t">Desde<input id="m-ini" placeholder="0:05"></label>
+          <label class="m-t">Hasta<input id="m-fin" placeholder="0:20"></label>
+        </div>
+        <label id="m-fmtl">Formato<select id="m-fmt"><option>mp3</option><option>wav</option><option>ogg</option><option>flac</option>
+          <option>m4a</option><option>mp4</option><option>webm</option><option>gif</option><option>png</option></select></label>
+        <label id="m-noml">Nombre de la voz<input id="m-nom" placeholder="abuelo"></label>
+        <label id="m-call">Calidad 3D<select id="m-cal"><option value="juego">Juego (liviano)</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
+        <button onclick="medHacer()">Hacer</button>
+        <div id="m-res" class="ayuda"></div>
+      </div>
+      <div class="tarjeta" style="grid-column: 1 / -1">
+        <h3>Resultados</h3>
+        <div id="e-lista"><p class="ayuda">Todavía no hay nada. Lo que generes aparece aquí (también se guarda en la carpeta de salidas de ComfyUI).</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="vista" id="v-trabajos">
+    <div class="control"><div class="cab-vista" style="grid-column:1/-1;padding:0 0 2px"><div><h1>Trabajos</h1><p>Aprobaciones, cola de la noche, autopiloto, avisos y opciones.</p></div></div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-escudo"/></svg>Aprobaciones pendientes</h3>
+        <div id="w-aprob" class="ayuda">Nada pendiente.</div>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-luna"/></svg>Cola de la noche</h3>
+        <p class="ayuda">Lo pesado se hace solo en este horario, uno a la vez, cuando nadie usa el chat ni la tarjeta (si estas jugando, espera). Al terminar te avisa al celular.</p>
+        <div class="fila">
+          <label>Desde<input type="time" id="c-desde" onchange="configCola()"></label>
+          <label>Hasta<input type="time" id="c-hasta" onchange="configCola()"></label>
+        </div>
+        <div class="fila-serv"><div class="nom">Cola activa</div><div class="interruptor" id="c-activa" onclick="configCola(true)"></div></div>
+        <div id="c-motivo" class="ayuda">—</div>
+        <div id="c-lista"></div>
+        <div class="botones"><button onclick="colaAhora()">Correr ahora</button><button onclick="accionCola('-','limpiar')">Limpiar terminados</button></div>
+        <details><summary class="ayuda">Agregar imágenes a la cola</summary>
+          <label>Prompt (en inglés sale mejor)<textarea id="c-iprompt" placeholder="pixel art robot hero, PS1 style, full body, white background"></textarea></label>
+          <div class="fila"><label>Cantidad<input type="number" id="c-icant" value="4" min="1" max="20"></label>
+          <label>Workflow (vacio = el de siempre)<input id="c-iwf"></label></div>
+          <div class="botones"><button onclick="colaImagen()">Agregar</button></div>
+        </details>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-robot"/></svg>Autopiloto</h3>
+        <div id="w-auto" class="ayuda">Sin autopiloto en marcha.</div>
+        <div class="botones"><button onclick="ctlDetenerAuto()">Detener autopiloto</button></div>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-actividad"/></svg>Actividad</h3>
+        <div id="w-act" class="ayuda">—</div>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-campana"/></svg>Avisos al celular</h3>
+        <p class="ayuda">Instala la app <b>ntfy</b> (Android/iPhone, gratis) y suscribete a este tema. Te avisa cuando el
+          autopiloto termina o falla, cuando un modelo se traba o se cae, cuando algo largo esta listo y cuando hace falta
+          tu permiso (con botones Aprobar/Rechazar; funcionan con Tailscale encendido).</p>
+        <div id="w-tema" class="ayuda">—</div>
+        <div class="fila-serv"><div class="nom">Avisos activos</div><div class="interruptor" id="w-avisos" onclick="cambiarAvisosCel()"></div></div>
+        <div class="botones"><button onclick="probarAviso()">Mandar aviso de prueba</button></div>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-chip"/></svg>Modelos en RAM</h3>
+        <p class="ayuda">Un modelo que ya está en la RAM carga en segundos; desde el disco, mucho más. Se dejan en RAM los
+          que más usas (★) cuando la IA está en reposo.</p>
+        <div id="w-ram" class="ayuda">—</div>
+      </div>
+      <div class="tarjeta">
+        <h3>Encargos para la noche</h3>
+        <p class="ayuda">Corren solos en el horario de la cola. En la mañana queda un informe con lo comprobado y te llega un aviso.</p>
+        <label>Carpeta del proyecto<input class="campo" id="en-ruta" placeholder="dentro de tus carpetas de trabajo"></label>
+        <label>Objetivo<input class="campo" id="en-objetivo" placeholder="Qué tiene que quedar listo"></label>
+        <label>Tareas, una por línea<textarea class="campo" id="en-tareas" rows="4" placeholder="1. Arreglar el login | verificar: pytest -q"></textarea></label>
+        <div class="botones"><button class="grande" onclick="crearEncargo()">Dejar para la noche</button></div>
+        <div id="w-encargos" class="ayuda">—</div>
+      </div>
+      <div class="tarjeta">
+        <h3>Modelos</h3>
+        <p class="ayuda">Descargas, pruebas y novedades. Instalar se pide en el chat.</p>
+        <div id="w-curador" class="ayuda">—</div>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-sistema"/></svg>Opciones</h3>
+        <div id="w-opc" class="ayuda">—</div>
+      </div>
+      <div class="tarjeta">
+        <h3><svg class="i"><use href="#i-alerta"/></svg>Revisar configuración</h3>
+        <div id="w-config" class="ayuda">Todo en orden.</div>
+      </div>
+    </div>
+  </div>
+  <div class="vista" id="v-proyectos">
+    <div class="control"><div class="cab-vista" style="grid-column:1/-1;padding:0 0 2px"><div><h1>Proyectos</h1><p>Tus proyectos de programación, su plan y sus notas.</p></div></div>
+      <div class="tarjeta" style="grid-column:1/-1">
+        <h3><svg class="i"><use href="#i-proyectos"/></svg>Proyectos</h3>
+        <p class="ayuda">Tus proyectos (carpetas de programador.json), el más reciente primero. Ver sus notas y su plan no carga ningún modelo; el autopiloto sí.</p>
+        <div id="p-lista" class="ayuda">Cargando…</div>
+      </div>
+      <div class="tarjeta oculto" id="p-detalle" style="grid-column:1/-1">
+        <h3 id="p-titulo">—</h3>
+        <div class="botones" id="p-botones"></div>
+        <h4>Plan</h4><pre id="p-plan" style="white-space:pre-wrap;font-size:12px;max-height:340px;overflow:auto">—</pre>
+        <h4>NOTAS-IA.md</h4><pre id="p-notas" style="white-space:pre-wrap;font-size:12px;max-height:340px;overflow:auto">—</pre>
+      </div>
+    </div>
+  </div>
+  <div class="vista" id="v-quest">
+    <div class="control"><div class="cab-vista" style="grid-column:1/-1;padding:0 0 2px"><div><h1>Quest</h1><p>Asistente por voz y visor VR para el Meta Quest.</p></div></div>
+      <div class="tarjeta" style="grid-column:1/-1">
+        <h3><svg class="i"><use href="#i-micro"/></svg>Asistente por voz</h3>
+        <p class="ayuda" id="q-aviso">Mantén apretado el botón (o el gatillo) y habla; al soltar te responde con voz. Si hablas mientras responde, se calla.</p>
+        <div style="display:flex;justify-content:center;margin:10px 0">
+          <button id="q-boton" style="width:170px;height:170px;border-radius:50%;font-size:46px;touch-action:none"><svg class="i" style="width:54px;height:54px;stroke-width:1.4"><use href="#i-micro"/></svg></button>
+        </div>
+        <div id="q-estado" class="ayuda" style="text-align:center;min-height:20px">Listo</div>
+        <div id="q-chat" style="max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:8px 0"></div>
+        <div class="fila"><label style="flex:1">O escribe<input id="q-texto" placeholder="¿Qué hay en la cola de esta noche?" onkeydown="if(event.key==='Enter'){qPreguntar(this.value);this.value=''}"></label></div>
+        <div class="fila">
+          <label>Modelo<select id="q-modelo"><option value="chat">chat (el de siempre)</option></select></label>
+          <label>Voz<select id="q-voz"><option value="ef_dora">ef_dora</option><option value="em_alex">em_alex</option><option value="em_santa">em_santa</option></select></label>
+        </div>
+        <div class="fila-serv"><div class="nom">Sin pensar (responde más rápido)</div><div class="interruptor on" id="q-rapido" onclick="this.classList.toggle('on')"></div></div>
+        <div class="fila-serv"><div class="nom">Leer en voz alta</div><div class="interruptor on" id="q-leer" onclick="this.classList.toggle('on');qCallarse()"></div></div>
+        <div class="botones"><button onclick="qNueva()">Nueva conversación</button><button onclick="qCallarse()">Callar</button></div>
+      </div>
+      <div class="tarjeta" style="grid-column:1/-1">
+        <h3><svg class="i"><use href="#i-quest"/></svg>Ver en VR</h3>
+        <p class="ayuda">Videos VR180 (los de H3 con la opción VR180) y modelos 3D de la galería. Ábrelos desde el navegador del Quest y toca <b>ENTER VR</b>.</p>
+        <div class="botones"><button onclick="qVisor()">Actualizar lista</button></div>
+        <div id="q-vr" class="ayuda">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="vista" id="v-galeria">
+    <div class="galeria">
+      <div class="gal-barra">
+        <button data-g="" class="activa">Todo</button><button data-g="imagen">Imágenes</button><button data-g="video">Videos</button><button data-g="audio">Audio</button><button data-g="3d">3D</button>
+        <select id="g-dias" onchange="galeria(false)"><option value="0">Siempre</option><option value="1">Hoy</option><option value="7">Semana</option><option value="30">Mes</option></select>
+        <input id="g-buscar" placeholder="Buscar por nombre o prompt…">
+        <button id="g-sel" onclick="modoSeleccion(!GAL.sel)" title="Elegir varios para borrarlos juntos"><svg class="i"><use href="#i-check"/></svg>Seleccionar</button>
+      </div>
+      <div class="gal-acciones" id="g-acciones" hidden>
+        <span id="g-cuenta">0 seleccionados</span>
+        <button onclick="selTodos()">Todos los cargados</button>
+        <button onclick="selNinguno()">Ninguno</button>
+        <button class="peligro" onclick="borrarSeleccion()">Borrar</button>
+        <button onclick="modoSeleccion(false)">Cancelar</button>
+      </div>
+      <div class="gal-grilla" id="g-grilla"></div>
+      <div class="botones" style="margin-top:12px"><button id="g-mas" onclick="galeria(true)">Cargar más</button></div>
+    </div>
+  </div>
+  <div class="vista" id="v-entrenar">
+    <iframe id="f-entrenar" title="LoRAlab" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+    <div class="apagado oculto" id="a-entrenar"><div class="caja">
+      <div class="spinner oculto" id="s-entrenar"></div>
+      <h2>Entrenar LoRAs</h2><p id="p-entrenar">Al iniciar, el orquestador descarga los modelos de texto y apaga ComfyUI para dejarle toda la tarjeta al entrenamiento.</p>
+      <button onclick="prepararEntreno()">Preparar tarjeta e iniciar LoRAlab</button></div></div>
+  </div>
+  <div class="vista" id="v-control">
+    <div class="control"><div class="cab-vista" style="grid-column:1/-1;padding:0 0 2px"><div><h1>Control</h1><p>Lo esencial del PC desde el celular: modelo, servicios y energía.</p></div></div>
+      <div class="tarjeta">
+        <h3>Estado</h3>
+        <div id="k-modelo" class="ayuda">—</div>
+        <div><small class="ayuda">VRAM <span id="k-nvram"></span></small><div class="barra-uso"><i id="k-vram"></i></div></div>
+        <div><small class="ayuda">RAM <span id="k-nram"></span></small><div class="barra-uso"><i id="k-ram"></i></div></div>
+        <div id="k-trabajos"></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Modelo de texto</h3>
+        <label>Modelo<select id="k-sel"></select></label>
+        <div class="botones">
+          <button onclick="ctlCargar()">Cargar</button>
+          <button onclick="ctlDescargar()">Descargar (libera la tarjeta)</button>
+        </div>
+        <div class="fila-serv"><div class="nom">Predicción ngram<small>Más rápido al editar código; recarga el modelo</small></div><div class="interruptor" id="k-ngram" onclick="cambiarNgram()"></div></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Servicios</h3>
+        <div id="k-servicios"></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Control por voz</h3>
+        <p class="ayuda">Di "Klem, ..." cerca del micrófono. Se enciende o apaga en Servicios o con Super+Shift+V.</p>
+        <label>Habla con<select id="o-motor" onchange="oidoMotor()"><option value="qwen">Qwen3-TTS (tus voces clonadas; usa la tarjeta)</option><option value="kokoro">Kokoro (rápida, en el procesador)</option></select></label>
+        <label>Voz<select id="o-voz" onchange="oidoGuardar()"></select></label>
+        <label>Modelo que responde<select id="o-modelo" onchange="oidoGuardar()"></select></label>
+        <p class="ayuda" id="o-nota"></p>
+        <div class="fila">
+          <label>Seguir escuchando después de responder<select id="o-seguir" onchange="oidoGuardar()"><option value="0">No (siempre "Klem")</option><option value="5">5 s</option><option value="8">8 s</option><option value="12">12 s</option><option value="20">20 s</option></select></label>
+          <label>Pausa para terminar de hablar<select id="o-pausa" onchange="oidoGuardar()"><option value="0.8">0,8 s (rápido)</option><option value="1.2">1,2 s</option><option value="1.6">1,6 s</option><option value="2.2">2,2 s (hablo pausado)</option></select></label>
+        </div>
+        <label>Interrumpirla mientras habla<select id="o-interrumpir" onchange="oidoGuardar()"><option value="si">Sí: "para" la calla, "Klem, …" le pide otra cosa</option><option value="no">No (no te escucha mientras habla)</option></select></label>
+        <label>Palabras que uso (nombres, juegos, palabras en inglés; separadas por coma)<textarea id="o-vocab" rows="2" placeholder="Monster Hunter Wilds, overclock, Bonsai, ComfyUI…" onchange="oidoGuardar()"></textarea></label>
+        <div class="botones"><button onclick="oidoProbar()" id="o-probar">▶ Escuchar esta voz</button></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Autopiloto</h3>
+        <div id="k-auto" class="ayuda">Sin autopiloto en marcha.</div>
+        <div class="botones"><button id="k-autostop" onclick="ctlDetenerAuto()">Detener autopiloto</button></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Avisos y energía</h3>
+        <div class="fila-serv"><div class="nom">Avisarme cuando termine un video, voz o música<small id="k-avisoinfo">Mientras la app esté abierta</small></div><div class="interruptor" id="k-avisos" onclick="ctlAvisos()"></div></div>
+        <div class="fila-serv"><div class="nom">Modo IA<small>Cierra programas pesados y deja los recursos a la IA</small></div><div class="interruptor" id="k-modo" onclick="cambiarModo('ia')"></div></div>
+        <div class="fila-serv"><div class="nom">Modo juego<small>Descarga la IA y apaga ComfyUI, voz y video: toda la tarjeta para el juego</small></div><div class="interruptor" id="k-juego" onclick="cambiarModo('juego')"></div></div>
+        <div class="botones">
+          <button class="peligro" onclick="apagarTodo()">Apagar la IA</button>
+          <button class="peligro" onclick="ctlPC('apagar')">Apagar el PC</button>
+          <button onclick="ctlPC('cancelar')">Cancelar apagado</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="vista" id="v-sistema">
+    <iframe id="f-sistema" title="Panel del orquestador"></iframe>
+  </div>
+</div>
+
+  </div>
+</div>
+
+<div id="hoja" class="oculto">
+  <div class="hoja-fondo" onclick="cerrarHoja()"></div>
+  <div class="hoja"><div class="asa"></div><div class="hoja-grilla">
+    <button onclick="mostrar('imagenes');cerrarHoja()"><svg class="i"><use href="#i-imagenes"/></svg>Imágenes</button>
+    <button onclick="mostrar('proyectos');cerrarHoja()"><svg class="i"><use href="#i-proyectos"/></svg>Proyectos</button>
+    <button onclick="mostrar('quest');cerrarHoja()"><svg class="i"><use href="#i-quest"/></svg>Quest</button>
+    <button onclick="mostrar('entrenar');cerrarHoja()"><svg class="i"><use href="#i-entrenar"/></svg>Entrenar</button>
+    <button onclick="mostrar('control');cerrarHoja()"><svg class="i"><use href="#i-control"/></svg>Control</button>
+    <button onclick="mostrar('sistema');cerrarHoja()"><svg class="i"><use href="#i-sistema"/></svg>Sistema</button>
+  </div></div>
+</div>
+
+<script src="/web/markdown.js"></script>
+<script src="/web/disenos.js"></script>
+<script src="/web/app.js"></script>
+<script src="/web/chat.js"></script>
+</body>
+</html>

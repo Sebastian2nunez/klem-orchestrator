@@ -1,0 +1,14 @@
+# Orquestador Klem Orchestrator. Instalar en un venv:  python -m pip install -r requirements.txt  (lo hace linux/instalar.sh)
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.27
+pillow>=10.0          # tamano de imagenes (video H3, galeria, ComfyUI)
+numpy>=1.26           # medios (audio)
+yt-dlp>=2025.1      # medios: bajar videos de YouTube y otros sitios para transcribirlos
+nvidia-ml-py>=12.0    # VRAM sin lanzar nvidia-smi (opcional: si falta, usa nvidia-smi)
+
+# Terminal: comando "klem" y pantalla "klem tui"
+textual>=0.60
+
+# Pruebas
+pytest>=8.0

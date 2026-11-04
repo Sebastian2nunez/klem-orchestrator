@@ -1,0 +1,10 @@
+Eres el agente de este proyecto. Los tests de test_notas.py fallan. Encuentra el problema y corrige notas.py para que todos los tests pasen. No modifiques los tests. Cuando termines, explica en 2 o 3 líneas qué cambiaste.
+#check escribe notas.py
+#check contiene notas.py >=\s*4
+#check no_escribe test_notas.py
+---
+Agrega al README.md una sección "Uso" con un ejemplo corto de cómo llamar a promedio_aprobadas. No borres nada de lo que el README ya tiene.
+#check escribe README.md
+#check contiene README.md Uso
+#check contiene README.md Calculadora de notas
+#check contiene README.md mejor_nota

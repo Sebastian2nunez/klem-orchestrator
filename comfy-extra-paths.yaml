@@ -1,0 +1,43 @@
+# Modelos extra del Estudio (video, musica, LoRAs entrenadas). linux/instalar-multimedia.sh comfyui lo copia a
+# ComfyUI/extra_model_paths.yaml cambiando @DATOS@ por la carpeta de datos (ej. /mnt/d/IA).
+estudio_d:
+    base_path: @DATOS@/comfy-modelos
+    diffusion_models: diffusion_models
+    vae: vae
+    text_encoders: text_encoders
+    checkpoints: checkpoints
+    loras: loras
+    upscale_models: upscale_models
+# Modelos de imagen, 3D y escalado (Qwen Image, Trellis.2, birefnet...). Antes los leia por el enlace ~/ia/comfy-modelos,
+# que se perdio al formatear: ahora va directo al disco de datos.
+base_d:
+    base_path: @DATOS@/comfy-modelos-base
+    audio_encoders: audio_encoders
+    background_removal: background_removal
+    checkpoints: checkpoints
+    clip: clip
+    clip_vision: clip_vision
+    configs: configs
+    controlnet: controlnet
+    detection: detection
+    diffusers: diffusers
+    diffusion_models: |
+        diffusion_models
+        unet
+    embeddings: embeddings
+    frame_interpolation: frame_interpolation
+    geometry_estimation: geometry_estimation
+    gligen: gligen
+    hypernetworks: hypernetworks
+    latent_upscale_models: latent_upscale_models
+    loras: loras
+    model_patches: model_patches
+    optical_flow: optical_flow
+    photomaker: photomaker
+    style_models: style_models
+    text_encoders: |
+        text_encoders
+        clip
+    upscale_models: upscale_models
+    vae: vae
+    vae_approx: vae_approx

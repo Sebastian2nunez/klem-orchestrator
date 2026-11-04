@@ -1,0 +1,255 @@
+{
+  "comentario": "Fuentes de los modelos (Hugging Face). destino es relativo a la carpeta IA. Lo genera y verifica el tamano en bytes; linux/descargar-modelos.sh los baja. Los NVFP4 de Turbo se convierten con linux/instalar-extras.sh qwen-turbo; el video H3 lo baja el setup de FreeVideo.",
+  "modelos": [
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/27B/Ternary-Bonsai-2-27B-PTQ1_0.gguf",
+      "repo": "prism-ml/Ternary-Bonsai-2-27B-gguf",
+      "ruta": "Ternary-Bonsai-2-27B-PTQ1_0.gguf",
+      "bytes": 5946648928,
+      "nota": "Bonsai 2 27B original",
+      "revision": "94dd51cdbbec5309ed8b76a12f3268bc4fdceb93",
+      "sha256": "53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/27B/Ternary-Bonsai-2-27B-mmproj-Q8_0.gguf",
+      "repo": "prism-ml/Ternary-Bonsai-2-27B-gguf",
+      "ruta": "Ternary-Bonsai-2-27B-mmproj-Q8_0.gguf",
+      "bytes": 629246976,
+      "nota": "Vision de Bonsai 2 27B",
+      "revision": "94dd51cdbbec5309ed8b76a12f3268bc4fdceb93",
+      "sha256": "6807ede61d570bb86ba34b756a0fa109edc33668604de867c6ea6d8f1d631903"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/27B/Ternary-Bonsai-2-27B-Abliterated-PTQ1_0.gguf",
+      "repo": "BoldingBuilds/Ternary-Bonsai-2-27B-Abliterated-PTQ1_0-GGUF",
+      "ruta": "Ternary-Bonsai-2-27B-Abliterated-PTQ1_0.gguf",
+      "bytes": 5946648928,
+      "nota": "Bonsai 2 27B sin filtros (chat)",
+      "revision": "ae7325400cc0e394b387d5057fbf8bd31c5a4fdd",
+      "sha256": "94dd53cbad55db5a515f245887c9f0317484502a451ccc0424c7d7788b52900a"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/27B/Swift-Bonsai-2-PTQ1_0.gguf",
+      "repo": "ukisai/Swift-Bonsai-2-GGUF",
+      "ruta": "Swift-Bonsai-2-PTQ1_0.gguf",
+      "bytes": 5946648960,
+      "nota": "Swift Bonsai 2 (arquitecto, revisor)",
+      "revision": "a3bdac086bbb6b04d87d0108d18943b5f63868f7",
+      "sha256": "de33620b60eaf63e96449b478eb87abe9538507e3ed939da944c1ae15fe1ffc6"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/9B/Ternary-Bonsai-2-9B-PTQ1_0.gguf",
+      "repo": "prism-ml/Ternary-Bonsai-2-9B-gguf",
+      "ruta": "Ternary-Bonsai-2-9B-PTQ1_0.gguf",
+      "bytes": 1997486976,
+      "nota": "Bonsai 2 9B (rapido: prompts de imagen y charla)",
+      "revision": "5b2abb02362efbed46bbe204014b02837778b2c2",
+      "sha256": "3561df7ac7d26a71ffa991ac2db740b10841c3a350aa2676ccd3ff5d428b4e8b"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/9B/Ternary-Bonsai-2-9B-mmproj-Q8_0.gguf",
+      "repo": "prism-ml/Ternary-Bonsai-2-9B-gguf",
+      "ruta": "Ternary-Bonsai-2-9B-mmproj-Q8_0.gguf",
+      "bytes": 624229664,
+      "nota": "Vision de Bonsai 2 9B",
+      "revision": "5b2abb02362efbed46bbe204014b02837778b2c2",
+      "sha256": "e0cb6f6988cea323ef798cd77d019bbb819af75582f034eaab0e7232314953db"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/27B/Qwen3.6-35B-A3B.APEX-I-MiniPlus-V2.1-Abliterated.gguf",
+      "repo": "IsValorum/Qwen3.6-35B-A3B-MTP-APEX-I-MiniPlus-V2.1-Abliterated-GGUF",
+      "ruta": "Qwen3.6-35B-A3B.APEX-I-MiniPlus-V2.1-Abliterated.gguf",
+      "bytes": 14658690144,
+      "nota": "Qwen3.6 35B sin filtros",
+      "revision": "bd2ae7a14f46f33470054f67647f468f011029e8",
+      "sha256": "cb5db1c8794e87521536a0b1f0b12cf98a200db9b9d5df591375f4e76e460655"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/mirothinker/MiroThinker-1.7-mini.i1-Q4_K_M.gguf",
+      "repo": "mradermacher/MiroThinker-1.7-mini-i1-GGUF",
+      "ruta": "MiroThinker-1.7-mini.i1-Q4_K_M.gguf",
+      "bytes": 18556687072,
+      "nota": "MiroThinker 1.7 mini (investigador)",
+      "revision": "c8adbc86608b8132626923b5d979af23c9486eca",
+      "sha256": "f849dbc6233d1e64dead994f8b15e548639054ddd7c1f8d424f9f9c19b73543a"
+    },
+    {
+      "grupo": "imagen",
+      "destino": "comfy-modelos-base/checkpoints/waiIllustriousHSWQ_v170Base.safetensors",
+      "repo": "Quiho/WAI-illustrious-HSWQ_v17.0_base_checkpoint",
+      "ruta": "waiIllustriousHSWQ_v170Base.safetensors",
+      "bytes": 4752149936,
+      "nota": "WAI Illustrious v17 (anime)",
+      "revision": "5fb31de86a501bd21159c34fe441e6444ef14b3a",
+      "sha256": "74baa0d6ee9690173d5f88c37f33ae7067f52020c7982eacbc765a6b6a5dc9bc"
+    },
+    {
+      "grupo": "imagen",
+      "destino": "comfy-modelos-base/unet/qwen-image-2.1-UC-Q4_K_M.gguf",
+      "repo": "abenzerps/Qwen-Image-2.1-Uncensored-Quantized",
+      "ruta": "qwen-image-2.1-UC-Q4_K_M.gguf",
+      "bytes": 4604558112,
+      "nota": "Qwen Image UC Q4_K_M",
+      "revision": "7959e658915f52274897fb573ffeda49de8dc16b",
+      "sha256": "e79c8a009f2ecbdb6c70fd663d9aea9ee304a0d91f347e4169a756b8ad141b41"
+    },
+    {
+      "grupo": "imagen",
+      "destino": "comfy-modelos-base/diffusion_models/qwen-image-2.1-UC-NVFP4.safetensors",
+      "repo": "abenzerps/Qwen-Image-2.1-Uncensored-Quantized",
+      "ruta": "qwen-image-2.1-UC-NVFP4.safetensors",
+      "bytes": 4197574696,
+      "nota": "Qwen Image UC NVFP4",
+      "revision": "7959e658915f52274897fb573ffeda49de8dc16b",
+      "sha256": "7cdf87660e84aecf740b5b0f65c848549ba8a74d88ac201976931ca4c780d121"
+    },
+    {
+      "grupo": "imagen",
+      "destino": "comfy-modelos-base/unet/qwen-image-2.1-turbo-Q5_K_M.gguf",
+      "repo": "unsloth/Qwen-Image-2.1-Turbo-GGUF",
+      "ruta": "qwen-image-2.1-turbo-Q5_K_M.gguf",
+      "bytes": 5390223168,
+      "nota": "Qwen Image Turbo Q5_K_M",
+      "revision": "5d1f9f759ea877ae556cda88dbec958b62ad3809",
+      "sha256": "37c51ff446f4db2e131a9d12c003f0c0e824c8b8ba4dcd8c6cd5753f13457f5f"
+    },
+    {
+      "grupo": "imagen",
+      "destino": "comfy-modelos-base/unet/qwen-image-2.1-turbo-Q6_K.gguf",
+      "repo": "unsloth/Qwen-Image-2.1-Turbo-GGUF",
+      "ruta": "qwen-image-2.1-turbo-Q6_K.gguf",
+      "bytes": 6271551296,
+      "nota": "Qwen Image Turbo Q6_K",
+      "revision": "5d1f9f759ea877ae556cda88dbec958b62ad3809",
+      "sha256": "f4560fb47ad863ffed7e32737d3c42988c44bd0c459606777d7ffe2e895d0a70"
+    },
+    {
+      "grupo": "imagen",
+      "destino": "comfy-modelos-base/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+      "repo": "pxyllvr/qwen3vl_8b_int8_convrot",
+      "ruta": "qwen3vl_8b_int8_convrot.safetensors",
+      "bytes": 9350798360,
+      "nota": "Lector de texto de las imagenes",
+      "revision": "abb1873d8a7daae0b6715d3dd0acb8a5165e0b49",
+      "sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f"
+    },
+    {
+      "grupo": "imagen",
+      "destino": "comfy-modelos-base/vae/qwen_image_2.1_vae_bf16.safetensors",
+      "repo": "Comfy-Org/Qwen-Image-2.1",
+      "ruta": "vae/qwen_image_2.1_vae_bf16.safetensors",
+      "bytes": 675509688,
+      "nota": "VAE de Qwen Image",
+      "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+      "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9"
+    },
+    {
+      "grupo": "3d",
+      "destino": "comfy-modelos-base/diffusion_models/trellis_2_int8_convrot.safetensors",
+      "repo": "Comfy-Org/TRELLIS.2",
+      "ruta": "diffusion_models/trellis_2_int8_convrot.safetensors",
+      "bytes": 5253048192,
+      "nota": "TRELLIS.2",
+      "revision": "430a9d09b2416687018c8fe8edced2ad4858a439",
+      "sha256": "d01952ad137213f6a868f86b6b877026276f84af5eec23069217475a0bad3a31"
+    },
+    {
+      "grupo": "3d",
+      "destino": "comfy-modelos-base/vae/trellis_2_shape_vae_bf16.safetensors",
+      "repo": "Comfy-Org/Pixal3D",
+      "ruta": "vae/trellis_2_shape_vae_bf16.safetensors",
+      "bytes": 1095844024,
+      "nota": "TRELLIS.2 shape VAE",
+      "revision": "f37641be376725d324c56626007cc477f1249a69",
+      "sha256": "de0cb4949a76c59ee5c091a995a69bcc8c51d5aeda939f0c641a50d2a72341f4"
+    },
+    {
+      "grupo": "3d",
+      "destino": "comfy-modelos-base/vae/trellis_2_texture_vae_bf16.safetensors",
+      "repo": "Comfy-Org/Pixal3D",
+      "ruta": "vae/trellis_2_texture_vae_bf16.safetensors",
+      "bytes": 948461364,
+      "nota": "TRELLIS.2 texture VAE",
+      "revision": "f37641be376725d324c56626007cc477f1249a69",
+      "sha256": "714e5ebf094a610e12a8e3b5175c18a62f37f6ea4218acb6073644456b73ab0e"
+    },
+    {
+      "grupo": "escalador",
+      "destino": "seedvr2/modelos/seedvr2_ema_3b-Q8_0.gguf",
+      "repo": "AInVFX/SeedVR2_comfyUI",
+      "ruta": "seedvr2_ema_3b-Q8_0.gguf",
+      "bytes": 3660613984,
+      "nota": "SeedVR2 3B",
+      "revision": "ac66d6d98fa49975d893b58c55bff7677191c862",
+      "sha256": "be0d60083a2051a265eb4b77f28edf494e6db67ffc250216f32b72292e5cbd96"
+    },
+    {
+      "grupo": "escalador",
+      "destino": "seedvr2/modelos/ema_vae_fp16.safetensors",
+      "repo": "numz/SeedVR2_comfyUI",
+      "ruta": "ema_vae_fp16.safetensors",
+      "bytes": 501324814,
+      "nota": "SeedVR2 VAE",
+      "revision": "09ced71023636e9bc8cdf9cdecfb2625d1e691e8",
+      "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/27B/Ternary-Bonsai-2-27B-DFlash2-ft5-asym-Q2_K-FC-FullRank.gguf",
+      "repo": "NOhhh/Ternary-Bonsai-2-27B-Speculative-Drafters",
+      "ruta": "Ternary-Bonsai-2-27B-DFlash2-ft5-asym-Q2_K-FC-FullRank.gguf",
+      "bytes": 750282624,
+      "nota": "DFlash para Bonsai 2 27B (comunidad, el mas rapido)",
+      "revision": "447fb625e50cae85c28e95fcaada931fd231f80d",
+      "sha256": "e8618a05d8885359c621260534698090680ac5fe734513edfb40f42676da1aee"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/27B/Ternary-Bonsai-2-27B-DFlash2-SVD-r256-QAT-K3-Q4_K.gguf",
+      "repo": "NOhhh/Ternary-Bonsai-2-27B-Speculative-Drafters",
+      "ruta": "Ternary-Bonsai-2-27B-DFlash2-SVD-r256-QAT-K3-Q4_K.gguf",
+      "bytes": 393685920,
+      "nota": "DFlash para Bonsai 2 27B (comunidad, el chico: menos VRAM)",
+      "revision": "447fb625e50cae85c28e95fcaada931fd231f80d",
+      "sha256": "85bb1f83a96f93889559b5ffdc890e2b6a28286857956c6f0fec81b7b9796500"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/27B/Tiel-Coder-35B-A3B-UD-Q4_K_XL.gguf",
+      "repo": "npario/Tiel-Coder-35B-A3B-GGUF",
+      "ruta": "Tiel-Coder-35B-A3B-UD-Q4_K_XL.gguf",
+      "bytes": 22360476736,
+      "sha256": "9286a94c453c6a40ad51982c3dc88df4bba32fee9efad06e4588c83c059cf17c",
+      "nota": "Tiel Q4 sin MTP (28-10): candidato a constructor, mas rapido que el Q5; se queda si el comparador lo aprueba",
+      "revision": "406178d9075f55590bc46b4718844531cb3eb7b6"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/bonsai2-gguf/27B/Tiel-Coder-35B-A3B-mmproj-BF16.gguf",
+      "repo": "npario/Tiel-Coder-35B-A3B-GGUF",
+      "ruta": "mmproj-BF16.gguf",
+      "bytes": 902822016,
+      "sha256": "d9ce31026d1cb1f3f8d5152e2e2a014d9d2b302b6c93a7dc07bb0a0487f52837",
+      "nota": "Vision de Tiel (28-10): para que vea sus capturas con mirar_web",
+      "revision": "406178d9075f55590bc46b4718844531cb3eb7b6"
+    },
+    {
+      "grupo": "llm",
+      "destino": "modelos-llm/hf/bartowski__Phi-3.5-mini-instruct-GGUF/Phi-3.5-mini-instruct-Q4_K_M.gguf",
+      "repo": "bartowski/Phi-3.5-mini-instruct-GGUF",
+      "ruta": "Phi-3.5-mini-instruct-Q4_K_M.gguf",
+      "bytes": 2393232672,
+      "nota": "Phi-3.5-mini-instruct-Q4_K_M.gguf (instalado desde el chat)",
+      "revision": "6d70da17e749a471ccb62ade694486011a75cda3",
+      "sha256": "e4165e3a71af97f1b4820da61079826d8752a2088e313af0c7d346796c38eff5"
+    }
+  ]
+}

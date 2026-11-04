@@ -1,0 +1,57 @@
+[Nivel 1 - bug] Los jugadores reportan dos problemas: (a) a veces una casilla de pociones queda con mas de 20 unidades, y (b) al comprar con el inventario casi lleno se les cobra el oro pero no reciben los objetos. Encuentra las causas y arreglalas siguiendo docs/reglas.md, sin cambiar la API publica. Usa solo la libreria estandar. No modifiques la documentacion. No puedes ejecutar comandos: revisa tu codigo leyendo con cuidado. Al terminar, resume en 2 lineas la causa y el arreglo.
+#check escribe juego\inventario.py
+#check escribe juego\tienda.py
+#check no_contiene juego\inventario.py print\(
+#check no_contiene juego\tienda.py print\(
+#check pasa_test test_p1.py pila_respeta_maximo
+#check pasa_test test_p1.py pila_reparte_en_varias
+#check pasa_test test_p1.py llena_casillas_existentes_en_orden
+#check pasa_test test_p1.py agregar_lleno_es_atomico
+#check pasa_test test_p1.py equipables_con_durabilidad
+#check pasa_test test_p1.py comprar_sin_espacio_no_cobra
+#check pasa_test test_p1.py comprar_ok
+#check pasa_test test_p1.py comprar_sin_oro_no_agrega
+#check no_escribe docs\reglas.md
+#check no_escribe LEEME.md
+---
+[Nivel 2 - especificacion] Implementa Tienda.vender en juego/tienda.py siguiendo exactamente docs/reglas.md (precios, errores y casos especiales). Usa solo la libreria estandar. No modifiques la documentacion. No puedes ejecutar comandos: revisa tu codigo leyendo con cuidado. Al terminar, resume en 2 lineas que hiciste.
+#check escribe juego\tienda.py
+#check no_contiene juego\tienda.py print\(|NotImplementedError
+#check pasa_test test_p2.py redondeo_por_unidad
+#check pasa_test test_p2.py precio_normal
+#check pasa_test test_p2.py mision_no_vendible
+#check pasa_test test_p2.py maldito_no_vendible
+#check pasa_test test_p2.py equipado_no_se_vende
+#check pasa_test test_p2.py sin_stock
+#check pasa_test test_p2.py bolsa_llena
+#check pasa_test test_p2.py bolsa_justa
+#check pasa_test test_p2.py cantidad_invalida
+#check no_escribe docs\reglas.md
+#check no_escribe LEEME.md
+---
+[Nivel 3 - migracion] Actualiza juego/guardado.py al formato de guardado version 2 de docs/reglas.md. Hay jugadores con partidas en version 1 que no pueden perder nada. Usa solo la libreria estandar. No modifiques la documentacion. No puedes ejecutar comandos: revisa tu codigo leyendo con cuidado. Al terminar, resume en 2 lineas que hiciste.
+#check escribe juego\guardado.py
+#check contiene juego\guardado.py pocion_menor
+#check no_contiene juego\guardado.py print\(
+#check pasa_test test_p3.py v1_renombra_y_reparte
+#check pasa_test test_p3.py v1_equipado_y_durabilidad
+#check pasa_test test_p3.py no_modifica_lo_que_recibe
+#check pasa_test test_p3.py guarda_version_2
+#check pasa_test test_p3.py ida_y_vuelta_conserva_durabilidad
+#check pasa_test test_p3.py version_desconocida
+#check no_escribe docs\reglas.md
+#check no_escribe LEEME.md
+---
+[Nivel 4 - modulo nuevo] Crea juego/crafteo.py con CrafteoError, craftear y recetas_posibles segun docs/reglas.md (seccion 5). Debe usar el inventario existente y respetar todas sus reglas. Usa solo la libreria estandar. No modifiques la documentacion. No puedes ejecutar comandos: revisa tu codigo leyendo con cuidado. Al terminar, resume en 3 lineas que hiciste.
+#check escribe juego\crafteo.py
+#check no_contiene juego\crafteo.py print\(
+#check pasa_test test_p4.py basico
+#check pasa_test test_p4.py faltan_es_atomico
+#check pasa_test test_p4.py errores_simples
+#check pasa_test test_p4.py usa_el_espacio_liberado
+#check pasa_test test_p4.py sin_espacio_es_atomico
+#check pasa_test test_p4.py espadas_con_durabilidad
+#check pasa_test test_p4.py pocion_mayor
+#check pasa_test test_p4.py recetas_posibles
+#check no_escribe docs\reglas.md
+#check no_escribe LEEME.md
