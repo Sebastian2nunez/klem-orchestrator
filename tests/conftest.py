@@ -36,8 +36,16 @@ def _dentro_del_encierro() -> bool:
 
 
 # Prueban piezas que solo existen en Linux: el encierro (Landlock, bwrap), systemd, bash, /proc...
-SOLO_LINUX_PRUEBAS: set = set()
-SOLO_LINUX = {"test_descargas_seguras.py"}
+SOLO_LINUX = {"test_descargas_seguras.py", "test_seguridad.py"}          # las reglas de Windows: test_seguridad_windows.py
+SOLO_LINUX_PRUEBAS = {
+    "test_modo_automatico", "test_escritorio_escribir_por_tramos_y_sin_enter", "test_escritorio_enter_pide_permiso",
+    "test_detener_el_chat_corta_el_comando", "test_comando_sin_aprobacion_corre_encerrado", "test_pistas_de_juegos_y_noche",
+    "test_respaldo_se_prueba_sin_tocar_nada", "test_restaurar_guarda_lo_que_habia_y_aparta_el_wal",
+    "test_comparador_abre_ventana_aunque_el_servicio_no_vea_el_escritorio",
+    "test_terminal_de_sudo_abre_aunque_el_servicio_no_vea_el_escritorio", "test_ruta_os_del_motor",
+    "test_ruta_os_traduce_rutas_con_letra_de_disco", "test_carpeta_ia_usa_config_seccion_linux_y_defecto",
+    "test_modo_juego_automatico_detecta_juegos_de_steam", "test_pista_de_linux",
+    "test_carpeta_de_trabajo_imposible_no_rompe_los_comandos"}
 
 
 def pytest_collection_modifyitems(items):

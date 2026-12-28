@@ -33,7 +33,7 @@ class Cliente:
     def _pedir(self, metodo: str, ruta: str, **kw):
         try:
             r = self.http.request(metodo, ruta, **kw)
-        except httpx.ConnectError as e:
+        except (httpx.ConnectError, httpx.ConnectTimeout) as e:      # Windows no rechaza un puerto cerrado: se demora
             raise SinOrquestador(f"El orquestador no responde en {self.url}") from e
         if r.status_code >= 400:
             try:
@@ -107,5 +107,5 @@ class Cliente:
                             yield "pensando", delta["reasoning_content"]
                         if delta.get("content"):
                             yield "texto", delta["content"]
-        except httpx.ConnectError as e:
+        except (httpx.ConnectError, httpx.ConnectTimeout) as e:      # Windows no rechaza un puerto cerrado: se demora
             raise SinOrquestador(f"El orquestador no responde en {self.url}") from e
