@@ -51,7 +51,7 @@ def test_exportar_sin_nombres_de_trabajos(tmp_path):
 def test_lo_que_no_es_chat_tambien_se_anota(orq, monkeypatch, tmp_path):
     g = orq["_soltar_con_esperas"].__globals__
     monkeypatch.setitem(g, "TRAZAS", tmp_path / "pedidos.jsonl")
-    monkeypatch.setitem(g, "leer_config", lambda: {"modelos": [{"id": "qwen", "nombre": "Qwen"}]})
+    monkeypatch.setitem(g, "leer_modelos", lambda: [{"id": "qwen", "nombre": "Qwen"}])
 
     async def usar():
         t = orq["Turno"]()
@@ -61,3 +61,12 @@ def test_lo_que_no_es_chat_tambien_se_anota(orq, monkeypatch, tmp_path):
         assert not t.ocupado
     asyncio.run(usar())
     assert [x["clase"] for x in esperas.leer(tmp_path)] == ["3D"]
+
+
+def test_la_pagina_y_sus_datos(orq, cliente, monkeypatch, tmp_path):
+    monkeypatch.setitem(orq, "TRAZAS", tmp_path / "pedidos.jsonl")
+    assert cliente.get("/api/esperas").json()["semanas"] == []
+    _filas(tmp_path)
+    assert cliente.get("/api/esperas?semanas=104").json()["pedidos"] == 3
+    assert cliente.get("/api/esperas.csv").text.count("\n") == 5
+    assert "/api/esperas" in cliente.get("/esperas").text
