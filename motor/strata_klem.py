@@ -48,6 +48,11 @@ def detectar() -> tuple[list[dict], list[Path]]:
     return abiertos, cfgs
 
 
+def roles_de(cfg: dict) -> dict:
+    """Los de orquestador.json; una configuracion a mano puede no traerlos y ahi valen los del ejemplo."""
+    return dict(cfg.get("roles") or c.leer_json(c.ORQ_CFG.with_suffix(".ejemplo.json"), {}).get("roles") or {})
+
+
 def esta(mid: str) -> bool:
     """Si el modelo se puede abrir en este PC."""
     m = c.modelo(mid)
@@ -94,7 +99,8 @@ def adoptar(cual: str = "") -> int:
     c.guardar_modelos(datos)
     orq = c.leer_json(c.ORQ_CFG, {})
     orq.setdefault("ajustes", {}).setdefault(mid, {"ctx": ctx, "kv": "q8_0", "vision": False, "mtp": True, "topePensar": -1, "esfuerzo": "auto"})
-    huerfanos = [r for r, x in (orq.get("roles") or {}).items() if x != mid and not esta(x)]
+    orq["roles"] = roles_de(orq)
+    huerfanos = [r for r, x in orq["roles"].items() if x != mid and not esta(x)]
     if huerfanos:                                          # roles que apuntaban a modelos que no estan en este PC
         orq.setdefault("rolesAntes", dict(orq["roles"]))
         orq["roles"].update(dict.fromkeys(huerfanos, mid))
@@ -126,7 +132,7 @@ def el_de_strata(mid: str = "") -> dict:
 def principal(mid: str) -> int:
     m = el_de_strata(mid)
     cfg = c.leer_json(c.ORQ_CFG, {})
-    roles = dict(cfg.get("roles") or {})
+    roles = roles_de(cfg)
     nuevos = {r: (x if r == "revisor" and x != m["id"] else m["id"]) for r, x in roles.items()}
     if nuevos == roles:
         c.say(f"{m['nombre']} ya es el principal.")

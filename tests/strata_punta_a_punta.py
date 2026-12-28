@@ -14,11 +14,9 @@ FALSO = RAIZ / "tests" / "strata_falso"
 KLEM = [sys.executable, "-X", "utf8", str(RAIZ / "terminal" / "klem.py")]
 
 
-def klem(*args, limite=400) -> str:
-    r = subprocess.run([*KLEM, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=limite)
-    print(f"$ klem {' '.join(args)}\n{r.stdout}{r.stderr}", flush=True)
-    assert r.returncode == 0, args
-    return r.stdout
+def klem(*args, limite=200) -> None:
+    print(f"$ klem {' '.join(args)}", flush=True)             # sin capturar: lo que "iniciar" deja abierto mantendria viva la salida
+    assert subprocess.run([*KLEM, *args], timeout=limite).returncode == 0, args
 
 
 carpeta = Path(sys.argv[1])
@@ -26,8 +24,8 @@ carpeta.mkdir(parents=True)
 cfg = carpeta / "strata-qwen4.json"
 cfg.write_text(json.dumps({"exe": "strata", "args": ["--model", "Qwen4-35B-A3B-IQ3_XXS.gguf", "--max-context", "32768", "--kv", "int8",
                                                        "--vram-reserve-mib", "1536", "--mtp", "mtp.gguf", "--spec", "2"]}), encoding="utf-8")
-for f in ("modelos.json", "orquestador/orquestador.json"):
-    if not (RAIZ / f).exists():
+for f, clave in (("modelos.json", "modelos"), ("orquestador/orquestador.json", "roles")):
+    if not (RAIZ / f).exists() or clave not in json.loads((RAIZ / f).read_text(encoding="utf-8")):
         shutil.copy(RAIZ / f.replace(".json", ".ejemplo.json"), RAIZ / f)
 abierto = subprocess.Popen([sys.executable, str(FALSO / "serve" / "server.py"), "--engine", "strata", "--config", str(cfg), "--port", "8077"])
 time.sleep(2)
@@ -57,7 +55,7 @@ if "--sin-servidor" not in sys.argv:
         assert salidas == ["esfuerzo=low", "esfuerzo=high", "esfuerzo=medium"]
     finally:
         klem("detener")
-salida = klem("strata", "afinar", "--auto")
+klem("strata", "afinar", "--auto")
 guardado = next(m for m in json.loads((RAIZ / "modelos.json").read_text(encoding="utf-8"))["modelos"] if m["id"] == mid)
 guardado = {**guardado, **(guardado.get("windows") or {})}
 assert guardado["strataArgs"] == {"--vram-reserve-mib": 512}, guardado
