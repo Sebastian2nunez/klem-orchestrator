@@ -109,7 +109,7 @@ try:
     klem("trabajos", "modo", "simple")
     worker = abrir()
     encolar("seis", "siete")
-    esperar(lambda: "termino siete" in pasos())
+    esperar(lambda: "termino siete" in pasos() and len(trabajos()) == 7)        # Klem lo anota un segundo despues
     assert [t["sigueDeOtro"] for t in trabajos()[-2:]] == [False, False], trabajos()
     klem("trabajos")
     # 6. la pagina de esperas y sus salidas
