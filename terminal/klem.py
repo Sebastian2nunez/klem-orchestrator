@@ -15,6 +15,7 @@
   klem autoarranque on|off       abrirlo solo al iniciar sesion
   klem red on|off|clave          dejar entrar al celular u otro PC de la wifi (siempre con clave)
   klem respaldar [--activar]     respaldo de chats, memoria y configuraciones (--activar: todos los dias)
+  klem medir --etiqueta antes    velocidad, carga y memoria; otra vez con otra etiqueta y muestra la diferencia
   klem shell bash|zsh|powershell integracion: Ctrl+G convierte lo que escribiste en un comando
 
 Variables: KLEM_URL (otro PC), KLEM_CLAVE (si el orquestador pide clave), NO_COLOR."""
@@ -705,6 +706,7 @@ def armar_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("respaldar", help="respaldo de chats, memoria y configuraciones")
     s.add_argument("--activar", action="store_true", help="ademas, uno automatico cada dia")
     s.set_defaults(fn=cmd_respaldar)
+    s = sub.add_parser("medir", help="velocidad, carga y memoria de un modelo, para comparar antes y despues")
     s = sub.add_parser("shell", help="integracion con bash/zsh/powershell")
     s.add_argument("shell", choices=["bash", "zsh", "powershell"], nargs="?", default="powershell" if WINDOWS else Path(os.environ.get("SHELL", "bash")).name
                    if Path(os.environ.get("SHELL", "bash")).name in ("bash", "zsh") else "bash")
@@ -713,6 +715,9 @@ def armar_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["medir"]:                    # sus opciones las lee motor/medir.py
+        return subprocess.call([sys.executable, "-X", "utf8", str(KLEM / "motor" / "medir.py"), *argv[1:]])
     p = armar_parser()
     a = p.parse_args(argv)
     if not getattr(a, "fn", None):

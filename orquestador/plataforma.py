@@ -94,6 +94,8 @@ CLAVES_AFINADO = ("cpuMoe", "otCpu", "hilos", "ngl", "ubatch", "ctxMax", "ctxMax
 def con_afinado(m: dict) -> dict:
     """El modelo con lo medido en ESTE sistema encima (None = quitar esa opcion)."""
     propio = m.get(SECCION)
+    if WINDOWS and m.get("optimizado") and not (propio or {}).get("optimizado"):
+        m = {**m, "optimizado": "Sin medir en Windows (usa Optimizar). En Linux: " + str(m["optimizado"])}
     if not isinstance(propio, dict):
         return m
     salida = {k: v for k, v in m.items() if k != SECCION}
