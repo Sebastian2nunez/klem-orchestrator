@@ -165,7 +165,7 @@ class Gestor:
     def _firma_memoria(m: dict) -> list:
         """Lo que tiene que coincidir para poder restaurar un slot (cambiar el contexto o la cache lo invalida)."""
         aj = leer_config()["ajustes"].get(m["id"]) or {}
-        return [m.get("archivo"), aj.get("ctx"), aj.get("kv")]
+        return [m.get("archivo") or [m.get("config"), m.get("strataArgs")], aj.get("ctx"), aj.get("kv")]
 
     async def _guardar_memoria(self) -> None:
         m = self.modelo

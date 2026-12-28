@@ -1,7 +1,7 @@
 """klem chat: conversacion en la terminal con el chat propio del orquestador (mismo historial que la app y la TUI).
 
 Comandos dentro del chat:  /nuevo  /chats  /abrir N  /modelo X  /herramientas web,archivos,terminal,imagen,voz
-/carpeta RUTA  /pensar si|no  /info  /ayuda  /salir.  Ctrl+C mientras responde = detener la respuesta."""
+/carpeta RUTA  /pensar si|mucho|no  /info  /ayuda  /salir.  Ctrl+C mientras responde = detener la respuesta."""
 from __future__ import annotations
 
 import json
@@ -152,8 +152,8 @@ def chat_interactivo(cli: Cliente, modelo: str, cid: str = "") -> int:
                 chat = cli.post(f"/api/chats/{chat['id']}", {"carpeta": arg})
                 print(_c(f"carpeta: {chat['carpeta'] or '(la de programador.json)'}", "2"))
             elif cmd == "pensar":
-                chat = cli.post(f"/api/chats/{chat['id']}", {"pensar": arg.lower() in ("si", "sí", "on", "1")})
-                print(_c(f"pensar: {'si' if chat['pensar'] else 'no'}", "2"))
+                chat = cli.post(f"/api/chats/{chat['id']}", {"pensar": arg.lower() not in ("no", "off", "0"), "aFondo": arg.lower() in ("mucho", "fondo")})
+                print(_c("pensar: " + ("a fondo" if chat.get("aFondo") else "segun la tarea" if chat["pensar"] else "no"), "2"))
             elif cmd == "info":
                 print(json.dumps({k: chat.get(k) for k in ("id", "titulo", "modelo", "herramientas", "carpeta", "pensar")},
                                  ensure_ascii=False))

@@ -98,7 +98,9 @@
     $("ch-modelo").value = c.modelo || "auto";
     $("ch-pensar").classList.toggle("prim", !!c.pensar);
     $("ch-pensar").classList.toggle("fantasma", !c.pensar);
-    $("ch-pensar").title = c.pensar ? "Piensa antes de responder (toca para responder directo, mas rapido)" : "Responde directo (toca para que piense antes)";
+    $("ch-pensar").style.boxShadow = c.aFondo ? "0 0 0 2px currentColor" : "";
+    $("ch-pensar").title = c.aFondo ? "Piensa a fondo siempre (toca para responder directo)"
+      : c.pensar ? "Piensa segun lo dificil que sea (toca para pensar a fondo siempre)" : "Responde directo (toca para que piense segun la tarea)";
     $("ch-auto").classList.toggle("prim", !!c.auto);
     $("ch-auto").classList.toggle("fantasma", !c.auto);
     $("ch-auto").title = c.auto
@@ -130,7 +132,7 @@
     if ("titulo" in datos || "archivado" in datos) cargarLista();
   }
   $("ch-modelo").addEventListener("change", () => cambiar({ modelo: $("ch-modelo").value }));
-  $("ch-pensar").addEventListener("click", () => cambiar({ pensar: !E.chat.pensar }));
+  $("ch-pensar").addEventListener("click", () => cambiar(E.chat.aFondo ? { pensar: false } : { pensar: true, aFondo: !!E.chat.pensar }));
   $("ch-auto").addEventListener("click", () => {
     const auto = !E.chat.auto;
     E.chat.auto = auto; pintarCabecera();                // al tiro, como las herramientas

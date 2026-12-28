@@ -55,7 +55,7 @@ def _db() -> sqlite3.Connection:
 def _fila_chat(f: sqlite3.Row) -> dict:
     d = dict(f)
     d["herramientas"] = json.loads(d.get("herramientas") or "[]")
-    d["pensar"], d["auto"] = bool(d.get("pensar")), bool(d.get("auto"))
+    d["pensar"], d["aFondo"], d["auto"] = bool(d.get("pensar")), d.get("pensar") == 2, bool(d.get("auto"))   # 2 = pensar a fondo
     return d
 
 
@@ -105,7 +105,7 @@ def chat_cambiar(cid: str, datos: dict) -> dict | None:
             con.execute("UPDATE chats SET herramientas=? WHERE id=?", (json.dumps(list(datos["herramientas"] or [])), cid))
         for k in ("pensar", "auto", "archivado"):           # interruptores (0/1)
             if k in datos:
-                con.execute(f"UPDATE chats SET {k}=? WHERE id=?", (1 if datos[k] else 0, cid))
+                con.execute(f"UPDATE chats SET {k}=? WHERE id=?", (2 if k == "pensar" and datos[k] and datos.get("aFondo") else 1 if datos[k] else 0, cid))
         return chat_leer(cid, con)
 
 
@@ -301,8 +301,8 @@ async def _un_turno(gen: Generacion, chat: dict, mensajes: list, herramientas: l
     cuerpo = {"model": chat.get("modelo") or "auto", "messages": mensajes, "stream": True}
     if herramientas:
         cuerpo["tools"] = herramientas
-    if not chat.get("pensar", True):
-        cuerpo["chat_template_kwargs"] = {"enable_thinking": False, "reasoning_effort": "low"}
+    if chat.get("aFondo") or not chat.get("pensar", True):       # si no, lo decide aplicar_esfuerzo (parte 39)
+        cuerpo["chat_template_kwargs"] = {"reasoning_effort": "xhigh"} if chat.get("pensar", True) else {"enable_thinking": False, "reasoning_effort": "low"}
     texto, razon, acu, stats = [], [], {}, {}
     gen.parcial = texto
     url = f"http://127.0.0.1:{PUERTO}/v1/chat/completions"

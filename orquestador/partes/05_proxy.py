@@ -321,6 +321,8 @@ async def _proxy(request: Request, ruta: str):
                 registro["pide"] += " · tarea interna" 
             else:
                 try:
+                    esfuerzo = aplicar_esfuerzo(cuerpo, m, rol_de_pedido(m, pedido))         # parte 39
+                    registro["pide"] += f" · esfuerzo {esfuerzo}" if esfuerzo else ""
                     agregar_contexto_sistema(cuerpo, m, rol_de_pedido(m, pedido))
                 except Exception as e:
                     gestor.evento(f"No pude agregar el contexto del sistema: {e}")

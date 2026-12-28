@@ -277,8 +277,8 @@ class KlemTUI(App):
         txt = f"{c.get('titulo', '')}  ·  modelo {c.get('modelo', '?')}  ·  {', '.join(c.get('herramientas') or []) or 'sin herramientas'}"
         if c.get("carpeta"):
             txt += f"  ·  📁 {c['carpeta']}"
-        if not c.get("pensar", True):
-            txt += "  ·  sin pensar"
+        if c.get("aFondo") or not c.get("pensar", True):
+            txt += "  ·  piensa a fondo" if c.get("aFondo") else "  ·  sin pensar"
         self.query_one("#estado_chat", Static).update(Text(txt + (f"  ·  {extra}" if extra else ""), style="grey62"))
 
     # ------------------------------------------------------------ enviar
@@ -369,13 +369,13 @@ class KlemTUI(App):
         elif cmd == "herramientas":
             cambios["herramientas"] = [g.strip() for g in arg.split(",") if g.strip()]
         elif cmd == "pensar":
-            cambios["pensar"] = arg.lower() in ("si", "sí", "on", "1")
+            cambios.update(pensar=arg.lower() not in ("no", "off", "0"), aFondo=arg.lower() in ("mucho", "fondo"))
         elif cmd == "carpeta":
             cambios["carpeta"] = arg
         elif cmd == "titulo" and arg:
             cambios["titulo"] = arg
         else:
-            self.notify("Comandos: /modelo X · /herramientas a,b · /pensar si|no · /carpeta RUTA · /titulo T")
+            self.notify("Comandos: /modelo X · /herramientas a,b · /pensar si|mucho|no · /carpeta RUTA · /titulo T")
             return
         self.cambiar_chat(cambios)
 

@@ -54,7 +54,7 @@ if "--sin-servidor" not in sys.argv:
             salidas = [preguntar("hola"), preguntar("Demuestra que la raiz de 2 es irracional y programa un algoritmo que la aproxime."),
                        preguntar("hola", reasoning_effort="medium")]
         print(salidas)
-        assert all(s.startswith("esfuerzo=") for s in salidas)
+        assert salidas == ["esfuerzo=low", "esfuerzo=high", "esfuerzo=medium"]
     finally:
         klem("detener")
 salida = klem("strata", "afinar", "--auto")
