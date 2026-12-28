@@ -196,7 +196,7 @@ def _leer_config() -> dict:
     cfg.setdefault("autoarranque", {"openwebui": True, "comfyui": False})
     cfg.setdefault("descargarTrasMinutos", 0)
     cfg.setdefault("abrirPanel", True)
-    cfg.setdefault("accesoRed", True)      # panel/ComfyUI visibles desde el celular en la misma red wifi
+    cfg.setdefault("accesoRed", False)     # true = se entra desde el celular en la misma wifi, siempre con clave (klem red on)
     cfg.setdefault("consultas", {})
     cfg["consultas"].setdefault("activo", True)
     cfg["consultas"].setdefault("maxPorPedido", 3)

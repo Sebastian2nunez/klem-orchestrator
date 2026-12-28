@@ -98,7 +98,7 @@
   },
   "descargarTrasMinutos": 0,
   "abrirPanel": true,
-  "accesoRed": true,
+  "accesoRed": false,
   "consultas": {
     "activo": true,
     "maxPorPedido": 3,

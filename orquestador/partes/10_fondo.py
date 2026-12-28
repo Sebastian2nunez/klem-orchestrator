@@ -214,6 +214,18 @@ async def al_cerrar():
         servicios.pop(nombre, None)
 
 
+def preparar_red() -> str:
+    """La direccion donde escuchar. Abierto a la red pide siempre una clave: si falta, se crea. Antes venia abierto y sin
+    clave, y cualquiera en la wifi podia usar el chat, los archivos y la terminal (28-12)."""
+    if not leer_config().get("accesoRed"):
+        return "127.0.0.1"
+    if not _clave_red():
+        import secrets
+        guardar_config({"claveRed": secrets.token_urlsafe(12)})
+        print("Abierto a la red: cree una clave. Para ver la direccion del celular:  klem red")
+    return "0.0.0.0"
+
+
 def main() -> None:
     if puerto_abierto(PUERTO):
         # Algo ya usa el puerto: si es el orquestador, solo se abre el panel
@@ -231,15 +243,9 @@ def main() -> None:
         sys.exit(1)
     print(f"Orquestador IA en http://localhost:{PUERTO}  (API: http://localhost:{PUERTO}/v1)")
     print("Para apagar: Ctrl+C, el boton del panel o 'klem detener'.")
-    red = bool(leer_config().get("accesoRed"))
-    if red:
-        try:
-            import socket
-            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sk:
-                sk.connect(("192.168.1.1", 80))
-                print(f"Desde el celular (misma wifi): http://{sk.getsockname()[0]}:{PUERTO}")
-        except Exception:
-            pass
+    direccion = preparar_red()
+    if direccion != "127.0.0.1" and plataforma.ip_local():
+        print(f"Desde el celular (misma wifi): http://{plataforma.ip_local()}:{PUERTO}  (con la clave: klem red)")
     # timeout_graceful_shutdown: la app deja abiertas las respuestas en vivo del chat (SSE con latido cada 15 s) y uvicorn
     # esperaba que se cerraran para siempre: systemd lo mataba a los 30 s sin cerrar bien llama-server ni ComfyUI (26-10)
-    uvicorn.run(app, host="0.0.0.0" if red else "127.0.0.1", port=PUERTO, log_level="warning", timeout_graceful_shutdown=5)
+    uvicorn.run(app, host=direccion, port=PUERTO, log_level="warning", timeout_graceful_shutdown=5)

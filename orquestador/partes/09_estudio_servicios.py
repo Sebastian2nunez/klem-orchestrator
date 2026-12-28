@@ -404,7 +404,8 @@ def comando_comfy_local() -> tuple[list[str], str] | None:
     # "comfySage": false en orquestador.json lo apaga.
     if leer_config().get("comfySage", True) and _tiene_paquete(py, "sageattention"):
         args.append("--use-sage-attention")
-    args += ["--listen", "0.0.0.0" if leer_config().get("accesoRed") else "127.0.0.1", "--port", str(PUERTO_COMFY)]
+    # ComfyUI no tiene clave y sus nodos corren codigo: solo sale a la red si se pide aparte con "comfyRed": true
+    args += ["--listen", "0.0.0.0" if leer_config().get("comfyRed") else "127.0.0.1", "--port", str(PUERTO_COMFY)]
     return args, str(main_py.parent)
 
 
