@@ -86,7 +86,7 @@ def activar() -> None:
 def restaurar(cual: str, aplicar: bool) -> int:
     hechos = respaldos()
     d = Path(cual) if cual else (hechos[-1] if hechos else None)
-    if not d or not (d / "chats.sqlite3").is_file():
+    if not d or not any((d / n).exists() for n in lugares()):       # sin chats.sqlite3 = todavia no habia ningun chat
         raise SystemExit(f"No encuentro un respaldo en {d or p.respaldos()}")
     print(f"Respaldo: {d}")
     if aplicar and p.puerto_abierto(p.PUERTO):
