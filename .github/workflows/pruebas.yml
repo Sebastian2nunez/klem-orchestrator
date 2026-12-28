@@ -51,7 +51,8 @@ jobs:
         shell: cmd
         run: windows\instalar.cmd
       - name: Pruebas (pytest)
-        run: .venv\Scripts\python.exe -m pytest -q tests
+        timeout-minutes: 10
+        run: .venv\Scripts\python.exe -m pytest -q -o faulthandler_timeout=90 --durations=8 tests
       - name: Arranca, contesta y se cierra entero
         shell: pwsh
         run: |
