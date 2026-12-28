@@ -52,7 +52,7 @@ _plantilla_gradua: dict[str, bool] = {}
 
 def gradua_esfuerzo(m: dict) -> bool:
     """Si la plantilla del modelo distingue niveles. Se lee una vez de la cabecera del GGUF."""
-    if m.get("motor") == "strata":
+    if strata.externo(m):
         return True
     f = str(m.get("archivo") or "")
     if f not in _plantilla_gradua:
@@ -65,7 +65,7 @@ def aplicar_esfuerzo(cuerpo: dict, m: dict, rol: str = "") -> str:
     if not m.get("piensa"):
         return ""
     kw = dict(cuerpo.get("chat_template_kwargs") or {})
-    es_strata = m.get("motor") == "strata"
+    es_strata = strata.externo(m)
     fijo = str((leer_config()["ajustes"].get(m["id"]) or {}).get("esfuerzo") or "auto")
     a_mano = "none" if kw.get("enable_thinking") is False else kw.get("reasoning_effort")
     if cuerpo.get("reasoning_effort") or a_mano:           # lo eligio la persona (o la app que pide)

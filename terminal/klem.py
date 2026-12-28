@@ -16,6 +16,7 @@
   klem red on|off|clave          dejar entrar al celular u otro PC de la wifi (siempre con clave)
   klem respaldar [--activar]     respaldo de chats, memoria y configuraciones (--activar: todos los dias)
   klem medir --etiqueta antes    velocidad, carga y memoria; otra vez con otra etiqueta y muestra la diferencia
+  klem basalt adoptar | afinar   usar aqui el modelo que tienes en Basalt, y afinarlo midiendo
   klem strata adoptar | afinar   usar aqui el modelo que tienes en Strata, y afinarlo midiendo
   klem comparar --modelos a,b    comparar modelos a ciegas
   klem shell bash|zsh|powershell integracion: Ctrl+G convierte lo que escribiste en un comando
@@ -445,7 +446,8 @@ def _iniciar_windows(cli: Cliente, aqui: bool) -> int:
         return subprocess.call(kw.argumentos(), cwd=str(KLEM))
     if plataforma.puerto_abierto(plataforma.PUERTO):
         print(rojo(f"El puerto {plataforma.PUERTO} lo usa otro programa: ") + _quien(plataforma.PUERTO)
-              + f"\nCierralo, o cambia ORQ_PUERTO en {plataforma.carpeta_config() / 'entorno'}")
+              + "\nSi es Basalt: agregalo con  klem basalt adoptar  y cierralo. Klem usa ese mismo puerto y desde ahi lo abre solo."
+              + f"\nSi es otra cosa: cierralo, o cambia ORQ_PUERTO en {plataforma.carpeta_config() / 'entorno'}")
         return 1
     kw.lanzar()
     for _ in range(80):
@@ -646,7 +648,7 @@ def cmd_shell(cli: Cliente, a) -> int:
 
 
 # ---------------------------------------------------------------- main
-GUIONES = {"medir": "medir.py", "strata": "strata_klem.py", "comparar": "comparar.py", "optimizar": "optimizar.py"}
+GUIONES = {"medir": "medir.py", "strata": "strata_klem.py", "basalt": "basalt_klem.py", "comparar": "comparar.py", "optimizar": "optimizar.py"}
 
 
 def armar_parser() -> argparse.ArgumentParser:
@@ -726,6 +728,7 @@ def armar_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_respaldar)
     s = sub.add_parser("medir", help="velocidad, carga y memoria de un modelo, para comparar antes y despues")
     sub.add_parser("strata", help="usar en Klem el modelo que tienes en Strata: detectar, adoptar, afinar, principal, volver")
+    sub.add_parser("basalt", help="lo mismo con el modelo que tienes en Basalt")
     sub.add_parser("comparar", help="comparar modelos a ciegas con las preguntas de pruebas/")
     sub.add_parser("optimizar", help="afinar un modelo de llama.cpp midiendo")
     s = sub.add_parser("shell", help="integracion con bash/zsh/powershell")

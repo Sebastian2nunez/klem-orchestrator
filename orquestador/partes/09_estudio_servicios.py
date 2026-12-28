@@ -585,7 +585,7 @@ async def api_apagar(request: Request = None):
     def matar_todo():
         if gestor.proc is not None:
             matar_arbol(gestor.proc)
-        matar_por_puerto(PUERTO_MODELO, ("llama", "python", "strata"))
+        matar_por_puerto(PUERTO_MODELO, ("llama", "python", "strata", "basalt"))
         # se cierra todo lo que abrio el orquestador (nada lo cierra solo al salir si no corre con systemd)
         for n in ("openwebui", "comfyui", "freevideo", "voz", "habla", "loralab"):
             try:

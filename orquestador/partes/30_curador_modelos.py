@@ -317,7 +317,7 @@ def candidato_limpieza(ahora_s: float | None = None) -> dict | None:
     uso = _uso()
     mejor = None
     for m in leer_modelos():
-        if m["id"] in roles or m.get("motor") == "strata" or ahora_s - float(rechazados.get(m["id"], 0)) < 90 * 86400:
+        if m["id"] in roles or strata.externo(m) or ahora_s - float(rechazados.get(m["id"], 0)) < 90 * 86400:
             continue
         f = Path(m["archivo"])
         try:

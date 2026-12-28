@@ -116,6 +116,13 @@ def revisar_turno_perdido() -> None:
     t.soltar()
 
 
+@app.post("/unload")
+async def descargar_como_basalt():
+    """La ruta con que otros programas le piden la tarjeta a Basalt o Strata en el 8080: con Klem en ese puerto siguen andando.
+    Como ahi, el modelo vuelve solo con el proximo pedido."""
+    return {**await api_descargar(), "loaded": False}
+
+
 AVISOS_CONFIG: list = []
 
 
@@ -147,7 +154,7 @@ def revisar_configuracion() -> list:
     if any(m.get("binarioRapido") for m in modelos) and not Path(LLAMA_RAPIDO).exists():
         out.append(f"Hay modelos con binarioRapido pero no existe {LLAMA_RAPIDO} (usaran el normal)")
     for m in modelos:
-        if m.get("motor") == "strata":
+        if strata.externo(m):
             out += [f"{m.get('nombre', m['id'])}: {x}" for x in [strata.problema(m)] if x]
             continue
         if not Path(ruta_os(m.get("archivo", ""))).exists():

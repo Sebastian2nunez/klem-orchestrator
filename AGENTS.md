@@ -32,6 +32,7 @@ Solo cabe un modelo grande a la vez en la tarjeta: el orquestador hace turnos y 
 | `orquestador/escritorio_win.py`, `servicios/audio_win.py` | Escritorio (programas, ventanas, teclas, volumen) y micrófono/parlantes de Windows. |
 | `orquestador/cuentas_seguras.py` | Decide si un código es pura aritmética (lista cerrada de nodos y módulos): en Windows eso corre sin preguntar. |
 | `terminal/klem_windows.py` | Lo que en Linux hace systemd: dejarlo corriendo sin ventana, levantarlo si se cae, abrirlo al iniciar sesión. |
+| `orquestador/basalt.py`, `motor/basalt_klem.py` | Basalt como motor ("motor": "basalt"). Se entra siempre por `strata.py`, que reparte: `strata.externo(m)` = no lo abre llama-server. Nunca cambia `basalt_config.json` ni el contexto del dueño |
 | `orquestador/strata.py`, `motor/strata_klem.py` | Strata como motor: config con que se abre, buscarlo en el PC, `klem strata detectar/adoptar/afinar/comparar/principal/volver`. Lo afinado va en `strataArgs`; los roles de antes, en `rolesAntes`. Los adoptados tienen `servidor` y `python` en `modelos.json`. |
 | `motor/medir.py` | `klem medir`: carga, lectura, escritura, VRAM y RAM por el camino real, para comparar antes y después (`laboratorio/medidas.csv`). |
 | `windows/` | `instalar.cmd` (+ `instalar.py`), `instalar-extras.cmd`, `compilar-llama.cmd`, `descargar-modelos.cmd`, `respaldar.py` (mismo formato que Linux), `bin/klem.cmd`, `entorno.ejemplo`, `LEEME.md`. |

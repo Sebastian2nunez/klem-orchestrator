@@ -118,7 +118,7 @@ class ColaNoche:
         try:
             r = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"],
                                capture_output=True, text=True, timeout=10)
-            nuestros = ("llama-server", "python", "pythonw", "comfyui", "freevideo", "strata")
+            nuestros = ("llama-server", "python", "pythonw", "comfyui", "freevideo", "strata", "basalt")
             for linea in (r.stdout or "").splitlines():
                 partes = [x.strip() for x in linea.split(",")]
                 if len(partes) >= 3 and partes[2].isdigit() and int(partes[2]) > 1500:

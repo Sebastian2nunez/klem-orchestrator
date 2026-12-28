@@ -38,7 +38,8 @@ octubre y noviembre de 2026: sirve para elegir en este PC, no como ranking. Preg
   eliges a mano (el botón de pensar, o un esfuerzo fijo en Sistema) manda.
 - **Varios intentos en código**: con una prueba que hoy falla, el modelo escribe hasta tres soluciones, la corre con cada una y deja
   la primera que pasa. Si ninguna pasa, los archivos quedan como estaban. `"intentosCodigo": 0` lo apaga.
-- **Strata además de llama.cpp**: `klem strata adoptar` agrega el modelo que ya usas ahí, por ejemplo Qwen4-35B-A3B.
+- **Basalt y Strata además de llama.cpp**: `klem basalt adoptar` o `klem strata adoptar` agrega el modelo que ya usas ahí, por ejemplo
+  Qwen4-35B-A3B. Basalt es solo para tarjetas RTX 50.
 - **Consultas entre modelos**: un modelo puede preguntarle a otro (por ejemplo, el constructor al revisor) sin perder
   su conversación.
 - **Temas delicados** (plata, salud, temas legales, datos personales) se desvían a un modelo configurable aparte.
@@ -54,7 +55,7 @@ cliente (app web, terminal, Cline, Open WebUI…)
         ▼
 orquestador (FastAPI) ── cola de pedidos ── elige rol/modelo ── guardia (CSRF, DNS rebinding, clave de red)
         │
-        ├─ llama-server o Strata (CUDA)     un modelo cargado a la vez, se cambia según el pedido
+        ├─ llama-server, Strata o Basalt     un modelo cargado a la vez, se cambia según el pedido
         ├─ ComfyUI                         imágenes / video
         └─ servicios                       voz (TTS), transcripción (Whisper), búsqueda web (SearXNG)
 ```
@@ -90,6 +91,7 @@ Desde la app (Sistema → Optimizar / Comparar) o a mano:
 python motor/optimizar.py --modelo <id> [--ctx 32768] [--kv q8_0]   # reparto tarjeta/RAM, lote, hilos
 python motor/laboratorio.py --modelo <id> --aplicar                  # ngram, sin mmap, checkpoints
 python motor/comparar.py --categoria programador --modelos id1,id2   # comparador ciego (pruebas/)
+klem basalt adoptar | afinar | comparar | principal | volver         # el modelo que tienes en Basalt
 klem strata adoptar | afinar | comparar | principal | volver         # el modelo que tienes en Strata
 klem medir --etiqueta antes                                          # carga, lectura, escritura, VRAM y RAM: antes y después
 python motor/medir-oc.py --etiqueta oc                               # velocidad y relojes de la tarjeta

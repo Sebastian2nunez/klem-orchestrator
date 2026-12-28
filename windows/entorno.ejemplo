@@ -15,6 +15,9 @@
 # ComfyUI: la carpeta donde esta main.py (la app de escritorio se detecta sola)
 #ORQ_COMFY_DIR=C:\Users\TU_USUARIO\ia\ComfyUI
 
+# Basalt: la carpeta donde estan basalt_config.json y bin\basalt.exe (si klem basalt detectar no la encuentra)
+#ORQ_BASALT_DIR=C:\Users\TU_USUARIO\basalt
+
 # Strata
 #ORQ_STRATA_DIR=C:\Users\TU_USUARIO\ia\Strata
 

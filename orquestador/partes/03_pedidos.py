@@ -128,7 +128,7 @@ def quitar_imagenes_si_no_ve(cuerpo: dict, m: dict) -> None:
     """Si el modelo cargado no tiene la vision activa, cambia las imagenes del mensaje por una nota
     (si no, llama.cpp devuelve error). Las herramientas de Open WebUI igual reciben la imagen original."""
     aj = leer_config()["ajustes"].get(m["id"], {})
-    if m.get("motor") != "strata" and aj.get("vision") and m.get("mmproj") and Path(m["mmproj"]).exists():
+    if aj.get("vision") and (strata.ve(m) or not strata.externo(m) and m.get("mmproj") and Path(m["mmproj"]).exists()):
         return
     for msg in cuerpo.get("messages") or []:
         c = msg.get("content")
@@ -286,7 +286,7 @@ def elegir_rol(cuerpo: dict) -> tuple[str, str]:
             orden.remove(rol_actual); orden.insert(0, rol_actual)
         for rol in orden:
             mid = roles.get(rol)
-            if mid in modelos and modelos[mid].get("mmproj") and cfg["ajustes"].get(mid, {}).get("vision"):
+            if mid in modelos and cfg["ajustes"].get(mid, {}).get("vision") and (modelos[mid].get("mmproj") or strata.ve(modelos[mid])):
                 return rol, "trae imagen"
         return "chat", "trae imagen (ojo: ningun rol tiene la vision activada)"
     ultimo = ""
@@ -539,7 +539,7 @@ async def ajustar_contexto(cuerpo: dict, m: dict, registro: dict) -> None:
     registro["ctx"] = ctx
     if total_aprox < limite * 0.7:
         return
-    exacto = m.get("motor") != "strata"
+    exacto = not strata.externo(m)
     limites = httpx.Limits(max_connections=8)       # de a 8 en paralelo: no le quita mucho al modelo
     async with httpx.AsyncClient(timeout=30, limits=limites) as cli:
         tam = [n + 8 for n in await asyncio.gather(*(contar_tokens(cli, texto_mensaje(x, True), exacto, m["id"]) for x in msgs))]

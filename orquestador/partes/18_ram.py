@@ -53,7 +53,7 @@ def en_ram(ruta) -> tuple[int, int]:
 
 def archivos_de(m: dict) -> list[Path]:
     """Lo que llama-server lee al cargar el modelo m: el GGUF (todas sus partes), la vision y el MTP si se usan."""
-    if m.get("motor") == "strata":
+    if strata.externo(m):
         return strata.archivos(m)
     f = Path(ruta_os(m["archivo"]))
     lista = sorted(f.parent.glob(re.sub(r"-00001-of-(\d+)", r"-*-of-\1", f.name))) if "-00001-of-" in f.name else [f]
@@ -74,7 +74,7 @@ def ram_de(m: dict) -> tuple[int, int]:
 
 def expertos_en_ram(m: dict | None) -> bool:
     """Mientras corre, este modelo lee sus expertos de la cache: si se la quitan, cada token vuelve al disco."""
-    return bool(m and (m.get("motor") == "strata" or (m.get("cpuMoe") or m.get("otCpu")) and not m.get("sinMmap")))
+    return bool(m and (strata.externo(m) or (m.get("cpuMoe") or m.get("otCpu")) and not m.get("sinMmap")))
 
 
 def midiendo() -> bool:
@@ -191,8 +191,8 @@ def _leer_archivos(archivos: list[Path], hasta: int | None = None) -> int:
 async def calentar(m: dict, motivo: str = "") -> bool:
     """Lee el modelo m a la RAM en segundo plano. Uno a la vez: si ya se esta calentando otro, este espera su turno
     y el otro se corta (lo nuevo siempre es lo mas urgente)."""
-    if not leer_config().get("ramInteligente", True):
-        return False
+    if not leer_config().get("ramInteligente", True) or strata.es_basalt(m):
+        return False                                      # Basalt copia los expertos a su propia memoria: leerlos antes solo le quita RAM
     if ram_estado["calentando"] == m["id"]:
         return True
     if ram_estado["calentando"]:
@@ -272,7 +272,7 @@ async def mantener_ram() -> None:
                 plan = plan_ram(modelos, gestor.modelo if expertos_en_ram(gestor.modelo) else None,
                                 await asyncio.to_thread(presupuesto_ram), {k: v[1] for k, v in estado.items()})
                 # al Strata cargado se le guarda su lugar, pero no se le lee el archivo: el maneja su propia memoria
-                falta = next((m for m in plan if not (m.get("motor") == "strata" and gestor.modelo and m["id"] == gestor.modelo["id"])
+                falta = next((m for m in plan if not strata.es_basalt(m) and not (strata.externo(m) and gestor.modelo and m["id"] == gestor.modelo["id"])
                               and min(estado[m["id"]][1], m.get("_hasta") or estado[m["id"]][1])
                               - estado[m["id"]][0] > 256 * 2**20), None)
                 if falta:

@@ -29,7 +29,13 @@ VRAM_MINIMA_LIBRE = 150            # MiB que tienen que sobrar en el peor moment
 CUENTO = "Escribe un cuento sobre un farero que encuentra una radio. Al menos cinco parrafos."
 CODIGO = "Escribe en Python una clase Inventario con agregar, quitar, buscar y total, con docstrings y manejo de errores."
 FRASE = "La historia de la computacion pasa por calculadoras mecanicas, tubos de vacio, transistores y circuitos integrados. "
-COPIAS = c.KLEM / "orquestador" / "datos" / "strata"
+MOTOR = "strata"                   # motor/basalt_klem.py usa este mismo guion con "basalt"
+
+
+def copias() -> Path:
+    d = c.KLEM / "orquestador" / "datos" / MOTOR
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
 
 # ---------------------------------------------------------------- encontrar y agregar
@@ -58,7 +64,7 @@ def esta(mid: str) -> bool:
     m = c.modelo(mid)
     if not m:
         return False
-    return not strata.problema(m) if m.get("motor") == "strata" else Path(m.get("archivo") or "-").is_file()
+    return not strata.problema(m) if strata.externo(m) else Path(m.get("archivo") or "-").is_file()
 
 
 def adoptar(cual: str = "") -> int:
@@ -82,11 +88,7 @@ def adoptar(cual: str = "") -> int:
         c.fin(f"{elegido['config']} no parece una configuracion de Strata (no trae \"args\").")
     nombre = strata.nombre_de(cfg, Path(elegido["config"]))
     mid = "strata-" + re.sub(r"[^a-z0-9.]+", "-", nombre.lower()).strip("-")
-    COPIAS.mkdir(parents=True, exist_ok=True)
-    copia = COPIAS / f"{mid}.json"
-    if copia.exists():                                     # Strata se actualizo: la anterior queda al lado
-        c.plataforma.reemplazar(copia, copia.with_suffix(f".antes-{time.strftime('%Y%m%d-%H%M%S')}.json"))
-    copia.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    copia = guardar_copia(mid, cfg)
     ctx = int(strata.valor([str(x) for x in cfg["args"]], "--max-context") or 32768)
     datos = c.leer_modelos()
     entrada = next((m for m in datos["modelos"] if m.get("id") == mid), None)
@@ -97,14 +99,7 @@ def adoptar(cual: str = "") -> int:
         datos["modelos"].append(entrada)
     entrada.update(config=str(copia), python=elegido["python"], servidor=elegido["servidor"], ctxMax=max(ctx, int(entrada.get("ctxMax") or 0)))
     c.guardar_modelos(datos)
-    orq = c.leer_json(c.ORQ_CFG, {})
-    orq.setdefault("ajustes", {}).setdefault(mid, {"ctx": ctx, "kv": "q8_0", "vision": False, "mtp": True, "topePensar": -1, "esfuerzo": "auto"})
-    orq["roles"] = roles_de(orq)
-    huerfanos = [r for r, x in orq["roles"].items() if x != mid and not esta(x)]
-    if huerfanos:                                          # roles que apuntaban a modelos que no estan en este PC
-        orq.setdefault("rolesAntes", dict(orq["roles"]))
-        orq["roles"].update(dict.fromkeys(huerfanos, mid))
-    guardar_orq(orq)
+    huerfanos = ajustar(mid, {"ctx": ctx, "kv": "q8_0", "vision": False, "mtp": True, "topePensar": -1, "esfuerzo": "auto"})
     c.say(f"{'Agregado' if nuevo else 'Actualizado'}: {nombre}  ({mid}, contexto {ctx})", "verde")
     falta = strata.problema(entrada)
     if falta:
@@ -115,6 +110,27 @@ def adoptar(cual: str = "") -> int:
     return 0
 
 
+def guardar_copia(mid: str, cfg: dict) -> Path:
+    copia = copias() / f"{mid}.json"
+    if copia.exists():                                     # se actualizo: la anterior queda al lado
+        c.plataforma.reemplazar(copia, copia.with_suffix(f".antes-{time.strftime('%Y%m%d-%H%M%S')}.json"))
+    copia.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    return copia
+
+
+def ajustar(mid: str, ajustes: dict) -> list[str]:
+    """Sus ajustes, si no tenia, y los roles que apuntaban a modelos que no estan en este PC. Devuelve esos roles."""
+    orq = c.leer_json(c.ORQ_CFG, {})
+    orq.setdefault("ajustes", {}).setdefault(mid, ajustes)
+    orq["roles"] = roles_de(orq)
+    huerfanos = [r for r, x in orq["roles"].items() if x != mid and not esta(x)]
+    if huerfanos:
+        orq.setdefault("rolesAntes", dict(orq["roles"]))
+        orq["roles"].update(dict.fromkeys(huerfanos, mid))
+    guardar_orq(orq)
+    return huerfanos
+
+
 # ---------------------------------------------------------------- roles
 def guardar_orq(cfg: dict) -> None:
     tmp = c.ORQ_CFG.with_suffix(".tmp")
@@ -122,15 +138,16 @@ def guardar_orq(cfg: dict) -> None:
     c.plataforma.reemplazar(tmp, c.ORQ_CFG)
 
 
-def el_de_strata(mid: str = "") -> dict:
-    lista = [m for m in c.leer_modelos()["modelos"] if m.get("motor") == "strata" and m.get("servidor") and (not mid or m["id"] == mid)]
+def el_adoptado(mid: str = "") -> dict:
+    lista = [m for m in c.leer_modelos()["modelos"] if m.get("motor") == MOTOR and m.get("servidor") and (not mid or m["id"] == mid)]
     if not lista:
-        c.fin("No hay un modelo de Strata adoptado" + (f" con id {mid}" if mid else "") + ": klem strata adoptar")
-    return c.modelo(lista[-1]["id"])
+        c.fin(f"No hay un modelo de {MOTOR.capitalize()} adoptado" + (f" con id {mid}" if mid else "") + f": klem {MOTOR} adoptar")
+    # Strata: el ultimo que se adopto. Basalt adopta todos los de su archivo de una vez: el primero
+    return c.modelo(lista[0 if MOTOR == "basalt" else -1]["id"])
 
 
 def principal(mid: str) -> int:
-    m = el_de_strata(mid)
+    m = el_adoptado(mid)
     cfg = c.leer_json(c.ORQ_CFG, {})
     roles = roles_de(cfg)
     nuevos = {r: (x if r == "revisor" and x != m["id"] else m["id"]) for r, x in roles.items()}
@@ -142,7 +159,7 @@ def principal(mid: str) -> int:
     guardar_orq(cfg)
     c.say(f"{m['nombre']} quedo de principal. El revisor sigue siendo {nuevos.get('revisor', '-')}: una segunda opinion de otro modelo "
           "vale mas que preguntarle al mismo.", "verde")
-    c.say("Para dejarlo como estaba:  klem strata volver")
+    c.say(f"Para dejarlo como estaba:  klem {MOTOR} volver")
     return 0
 
 
@@ -160,7 +177,7 @@ def volver() -> int:
 # ---------------------------------------------------------------- comparar a ciegas
 def comparar(mid: str, categoria: str) -> int:
     """El mas nuevo de cada familia que este en este PC, mas los que tenian los roles antes: contra eso hay que ganar."""
-    m = el_de_strata(mid)
+    m = el_adoptado(mid)
     cfg = c.leer_json(c.ORQ_CFG, {})
     ids = [x["id"] for x in c.leer_modelos()["modelos"] if x["id"] != m["id"] and esta(x["id"])]
     antes = [x for x in dict.fromkeys((cfg.get("rolesAntes") or cfg.get("roles") or {}).values()) if x in ids]
@@ -178,7 +195,7 @@ def comparar(mid: str, categoria: str) -> int:
         if subprocess.call([*orden, "--auto"]):
             c.say(f"No se pudo terminar {cat}", "amarillo")
     c.say("\nLee pruebas/CATEGORIA/respuestas-ciegas.md, decide, y recien despues abre clave.txt.", "verde")
-    c.say("Si gana:  klem strata principal    ·    si no, no hagas nada: los roles no cambiaron")
+    c.say(f"Si gana:  klem {MOTOR} principal    ·    si no, no hagas nada: los roles no cambiaron")
     return 0
 
 
@@ -192,19 +209,20 @@ class Afinador:
         self.m, self.kv = m, str(aj.get("kv") or "q8_0")
         self.ctx = ctx or int(aj.get("ctx") or m.get("ctxMax") or 32768)
         self.args = [str(x) for x in strata.leer(m["config"]).get("args", [])]
+        self.log = c.LAB / f"{MOTOR}-afinar-servidor.log"
         self.filas: list[dict] = []
 
     def probar(self, nombre: str, cambios: dict, mtp: bool = True, ctx: int = 0) -> dict:
         ctx = ctx or self.ctx
         c.say(f"-> {nombre} ...", "blanco")
-        run = c.LAB / "strata-afinar.json"
+        run = c.LAB / f"{MOTOR}-afinar.json"
         run.parent.mkdir(parents=True, exist_ok=True)
-        sc = strata.preparar(self.m, ctx, self.kv, 0, run, mtp, cambios)
+        sc = strata.preparar(self.m, ctx, self.kv, 0, run, mtp, {**strata.sin_vision(self.m, c.ajustes(self.m["id"])), **cambios})
         run.write_text(json.dumps(sc, ensure_ascii=False, indent=2), encoding="utf-8")
         args, cwd = strata.comando(self.m, run, PUERTO)
         f = {"prueba": nombre, "ctx": ctx, "ok": False, "escribe": 0.0, "lee": 0.0, "vram_libre": 0, "ram_prestada": 0, "motivo": ""}
         t0 = time.time()
-        with c.Servidor(args, PUERTO, c.LAB / "strata-afinar-servidor.log", cwd, limite=900) as s:
+        with c.Servidor(args, PUERTO, self.log, cwd, limite=900) as s:
             if not s.esperar():
                 f["motivo"] = "no cargo"
             else:
@@ -216,7 +234,29 @@ class Afinador:
         self.filas.append(f)
         c.say(f"   escribe {f['escribe']} t/s   lee {f['lee']:.0f} t/s   VRAM libre {f['vram_libre']} MiB   {f['motivo'] or 'OK'}",
               "verde" if f["ok"] else "amarillo")
+        disco = strata.basalt.en_disco(self.log.read_text(encoding="utf-8", errors="replace")) if MOTOR == "basalt" else ""
+        if disco:
+            c.say(f"   Ojo: {disco}. Cierra programas: con expertos en el disco la medida no sirve.", "amarillo")
         return f
+
+    def quedarse(self, f: dict) -> bool:
+        """Si esta prueba le gana a la mejor hasta ahora."""
+        if f["ok"] and (f["escribe"] > self.mejor["escribe"] * GANA or not self.mejor["ok"]):
+            self.mejor = f
+            return True
+        return False
+
+    def empezar(self, mtp: bool, abiertos: list[dict], cargas: int) -> dict:
+        """Avisa, libera la tarjeta y mide como esta hoy."""
+        c.say(f"=== Afinar {self.m['nombre']} · contexto {self.ctx} · cache {self.kv} ===", "cian")
+        c.say(f"Son unas {cargas} cargas: cuanto toma depende del disco. Cierra juegos y ComfyUI: lo que ocupe la tarjeta cambia el resultado.\n")
+        for a in abiertos:
+            c.fin(f"{MOTOR.capitalize()} esta abierto por su cuenta (proceso {a['pid']}): cierralo primero, los dos no caben en la tarjeta.")
+        c.liberar_orquestador("afinar")
+        base = self.mejor = self.probar("como esta ahora", {}, mtp)
+        if not base["ok"] and not base["escribe"]:
+            c.fin(f"No pude medir la configuracion actual ({base['motivo']}). Mira {self.log}")
+        return base
 
     def _medir(self, s: c.Servidor, f: dict, ctx: int) -> None:
         mid = s.nombre_modelo() or str(self.m.get("idServidor") or "")
@@ -235,29 +275,15 @@ class Afinador:
         f["lee"] = round(pedir(FRASE * (largo // 30) + "\nResume en una frase.", 16)[0])
         usada, total = c.vram()
         f["vram_libre"] = total - usada
-        f["ram_prestada"] = c.plataforma.ram_prestada("strata") or 0
+        f["ram_prestada"] = c.plataforma.ram_prestada("strata", "basalt") or 0
         f["ok"] = f["escribe"] > 0 and (not total or f["vram_libre"] >= VRAM_MINIMA_LIBRE)
         if not f["ok"]:
             f["motivo"] = "deja muy poca VRAM libre" if f["escribe"] else "no pude medir la velocidad"
 
     def correr(self) -> int:
-        c.say(f"=== Afinar {self.m['nombre']} · contexto {self.ctx} · cache {self.kv} ===", "cian")
-        c.say("Son unas 10 cargas: cuanto toma depende del disco. Cierra juegos y ComfyUI: lo que ocupe la tarjeta cambia el resultado.\n")
-        for a in strata.corriendo():
-            c.fin(f"Strata esta abierto por su cuenta (proceso {a['pid']}): cierralo primero, los dos no caben en la tarjeta.")
-        c.liberar_orquestador("afinar")
         gana: dict = dict(self.m.get("strataArgs") or {})
         mtp = bool(c.ajustes(self.m["id"]).get("mtp", True))
-        base = mejor = self.probar("como esta ahora", {}, mtp)
-        if not base["ok"] and not base["escribe"]:
-            c.fin(f"No pude medir la configuracion actual ({base['motivo']}). Mira {c.LAB / 'strata-afinar-servidor.log'}")
-
-        def quedarse(f: dict) -> bool:
-            nonlocal mejor
-            if f["ok"] and (f["escribe"] > mejor["escribe"] * GANA or not mejor["ok"]):
-                mejor = f
-                return True
-            return False
+        base, quedarse = self.empezar(mtp, strata.corriendo(), 10), self.quedarse
         # 1) VRAM que se deja libre: cada MiB que se suelta son mas expertos en la tarjeta
         actual = int(strata.valor(self.args, "--vram-reserve-mib") or 1536)
         for r in sorted({x for x in (1024, 768, 512, 384) if x < actual}, reverse=True):
@@ -282,10 +308,10 @@ class Afinador:
         ctx = self.ctx
         while ctx < 262144:
             f = self.probar(f"contexto {ctx * 2}", gana, mtp, ctx * 2)
-            if not f["ok"] or f["escribe"] < mejor["escribe"] * 0.95:
+            if not f["ok"] or f["escribe"] < self.mejor["escribe"] * 0.95:
                 break
             ctx *= 2
-        self.guardar(base, mejor, gana, mtp, ctx)
+        self.guardar(base, self.mejor, gana, mtp, ctx)
         return 0
 
     def guardar(self, base: dict, mejor: dict, gana: dict, mtp: bool, ctx: int) -> None:
@@ -332,7 +358,7 @@ def main() -> int:
         return principal(a.cual or a.modelo)
     if a.accion == "volver":
         return volver()
-    return Afinador(el_de_strata(a.modelo or a.cual), a.ctx).correr()
+    return Afinador(el_adoptado(a.modelo or a.cual), a.ctx).correr()
 
 
 if __name__ == "__main__":

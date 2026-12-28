@@ -51,13 +51,14 @@ def opcional_que_fallo(args: list[str], m: dict) -> tuple[str, str] | None:
 
 
 def guarda_memoria(m: dict) -> bool:
-    """Si se puede guardar y recuperar la conversacion del modelo (/slots). Strata: los adoptados con "klem strata" (0.2+)."""
-    return m.get("motor") != "strata" or bool(m.get("servidor"))
+    """Si se puede guardar y recuperar la conversacion del modelo (/slots). Strata: los adoptados con "klem strata" (0.2+).
+    Basalt no tiene /slots: guarda conversaciones solo si su configuracion trae conversation-cache-disk-mib."""
+    return not strata.externo(m) or bool(m.get("servidor")) and not strata.es_basalt(m)
 
 
 def usa_herramientas(m: dict) -> bool:
     """El Strata viejo no sabia usarlas; el de "klem strata" si ("herramientas": true en modelos.json)."""
-    return m.get("motor") != "strata" or bool(m.get("herramientas"))
+    return not strata.externo(m) or bool(m.get("herramientas"))
 
 
 async def strata_nombre(cli: httpx.AsyncClient, m: dict) -> str:
@@ -256,7 +257,7 @@ class Gestor:
 
     async def _cargar(self, m: dict) -> None:
         aj = leer_config()["ajustes"].get(m["id"]) or ajustes_por_defecto(m)
-        if m.get("motor") == "strata":
+        if strata.externo(m):
             args, cwd = comando_strata(m, aj)
             limite = 900
         else:
@@ -266,7 +267,7 @@ class Gestor:
             # Algo sigue escuchando en el puerto del modelo (un llama-server colgado de antes): el nuevo no podria
             # abrirlo, o las conexiones caerian en el viejo y se cortarian (ReadError).
             self.evento(f"El puerto {PUERTO_MODELO} sigue ocupado por un modelo anterior; lo cierro")
-            await asyncio.to_thread(matar_por_puerto, PUERTO_MODELO, ("llama", "python", "strata"))
+            await asyncio.to_thread(matar_por_puerto, PUERTO_MODELO, ("llama", "python", "strata", "basalt"))
             for _ in range(10):
                 await asyncio.sleep(1)
                 if not puerto_abierto(PUERTO_MODELO):
@@ -293,7 +294,7 @@ class Gestor:
         log.write(f"[{ahora()}] {' '.join(args)}\n\n")
         log.flush()
         try:
-            env = dict(os.environ, STRATA_API_KEY=LLAMA_CLAVE) if m.get("motor") == "strata" else None
+            env = dict(os.environ, STRATA_API_KEY=LLAMA_CLAVE) if strata.externo(m) else None
             self.proc = popen_hijo(args, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, env=env)
         except Exception as e:
             self.estado, self.detalle = "error", f"no pude iniciar: {e}"
@@ -306,8 +307,8 @@ class Gestor:
                     break
                 try:
                     r = await cli.get(f"http://127.0.0.1:{PUERTO_MODELO}/health", headers=AUTH_MODELO)
-                    if r.status_code == 200 and (m.get("motor") != "strata" or strata.listo(r)):
-                        if m.get("motor") == "strata":        # exige su propio nombre de modelo en cada pedido
+                    if r.status_code == 200 and (not strata.externo(m) or strata.listo(r)):
+                        if strata.externo(m):        # exige su propio nombre de modelo en cada pedido
                             self.modelo = m = dict(m, idServidor=await strata_nombre(cli, m))
                         self.estado, self.desde, self.ultimo_uso = "listo", time.time(), time.time()
                         self.evento(f"{m['nombre']} listo en {int(time.time() - fin + limite)} s")

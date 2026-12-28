@@ -158,7 +158,7 @@ def puerto_ocupado(puerto: int) -> list[tuple[str, int]]:
     return plataforma.quien_escucha(puerto)
 
 
-def matar_en_puerto(puerto: int, nombres=("llama", "python", "strata")) -> None:
+def matar_en_puerto(puerto: int, nombres=("llama", "python", "strata", "basalt")) -> None:
     plataforma.matar_por_puerto(puerto, nombres)
 
 

@@ -26,7 +26,34 @@ Se puede correr de nuevo cuando quieras: no pisa una configuración que ya exist
 
 Las variables (carpetas, puertos, binarios) van en `%APPDATA%\Klem\entorno`. El registro queda en `orquestador\registros\orquestador.log`.
 
-Si ya corres un `llama-server` a mano en el puerto 8080, ciérralo antes: ese es el puerto de Klem. O cambia `ORQ_PUERTO` en `entorno`.
+El puerto de Klem es el 8080, el mismo que usan Basalt y un `llama-server` abierto a mano: cierra el otro antes, o cambia `ORQ_PUERTO` en
+`entorno`.
+
+## Tu Qwen4 de Basalt en Klem
+Klem no vuelve a bajar nada ni cambia tu `basalt_config.json`: guarda una copia y con ella abre y cierra Basalt solo.
+```bat
+rem 1. Busca Basalt y agrega sus modelos. No hace falta tenerlo abierto
+klem basalt adoptar
+rem 2. Cierra Basalt (usa el mismo puerto, y los dos no caben en la tarjeta) y prueba:
+klem iniciar
+klem cargar basalt
+rem 3. Afinar: VRAM libre y borrador, de a uno. Unas 8 cargas
+klem basalt afinar
+rem 4. A ciegas contra tu Tiel-Coder y tu Bonsai
+klem basalt comparar
+rem 5. Solo si gana. "klem basalt volver" lo deshace
+klem basalt principal
+```
+- El contexto queda como lo tienes: ni `adoptar` ni `afinar` lo tocan.
+- Desde ahí ábrelo con Klem, no con el acceso directo de Basalt. Lo que apuntaba a `http://127.0.0.1:8080/v1` sigue contestando, ahora por
+  Klem, y `POST /unload` también libera la tarjeta. Lo que Klem no tiene es la API de Anthropic (`/v1/messages`) ni la página de Basalt.
+- Si actualizas Basalt, cambia de carpeta: corre `klem basalt adoptar` otra vez. Lo afinado se conserva.
+- Basalt guarda los expertos que no caben en la tarjeta en la RAM. Si falta, los lee del disco y se arrastra: `afinar` lo avisa. Por eso
+  Klem no llena la RAM con otros modelos mientras Basalt está cargado.
+- Al cambiar de modelo, Basalt relee la conversación. Tiene una opción para guardarla en disco (`conversation-cache-disk-mib`, en
+  tu `basalt_config.json`): pruébala midiendo y vuelve a correr `adoptar`.
+- La visión se prende y apaga en Sistema. Apagada deja más VRAM.
+- Si Basalt está en otra carpeta: `klem basalt adoptar "RUTA\basalt_config.json"`, o `ORQ_BASALT_DIR` en `entorno`.
 
 ## Lo que cambia respecto de Linux
 - **Los comandos siempre preguntan.** En Linux el modelo corre comandos encerrado y sin preguntar. Windows no trae un encierro igual,
@@ -41,7 +68,7 @@ Si ya corres un `llama-server` a mano en el puerto 8080, ciérralo antes: ese es
 - **No están**: el instalador de FreeVideo (si ya lo tienes, pon su carpeta en `"windows": {"freevideoDir": "..."}`), SearXNG (la
   búsqueda web usa DuckDuckGo o la API de Brave) y ClamAV (lo reemplaza Defender).
 
-## Tu Qwen4 de Strata como modelo principal
+## Si usas Strata en vez de Basalt
 Klem no vuelve a bajar nada: usa el Strata y el archivo que ya tienes.
 ```bat
 rem 1. Abre Qwen4 en Strata como siempre y, con el modelo andando:

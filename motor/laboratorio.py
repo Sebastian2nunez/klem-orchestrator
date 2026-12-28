@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 import comun as c
+import strata
 
 PUERTO = 8092
 CAMPOS = ["prueba", "tarea", "ok", "vram", "genera", "tokens", "borrador", "extra"]   # extra: lo agregado a la base
@@ -162,8 +163,8 @@ class Laboratorio:
         if not self.m:
             ids = ", ".join(x["id"] for x in c.leer_modelos().get("modelos", []))
             raise SystemExit(f"No encuentro '{mid}' en modelos.json. Ids: {ids}")
-        if self.m.get("motor") == "strata":
-            raise SystemExit("El laboratorio es para llama.cpp. Para Strata:  klem strata afinar")
+        if strata.externo(self.m):
+            raise SystemExit(f"El laboratorio es para llama.cpp. Para este modelo:  klem {self.m['motor']} afinar")
         self.exe = c.binario(self.m, forzado)
         if not Path(self.exe).exists():
             raise SystemExit(f"No existe el binario: {self.exe}")
@@ -448,7 +449,7 @@ def aplicar(solo: str = "") -> None:
     for original in datos.get("modelos", []):
         m = c.plataforma.con_afinado(json.loads(json.dumps(original)))
         f = ultimo_csv(m["id"])
-        if not f or m.get("motor") == "strata" or (solo and m["id"] != solo):
+        if not f or strata.externo(m) or (solo and m["id"] != solo):
             continue
         res, notas = decidir(f)
         for k, v in res.items():
@@ -490,7 +491,7 @@ def main() -> None:
         aplicar(a.modelo)
         return
     if a.todos_los_modelos:
-        lista = [c.modelo(m["id"]) for m in c.leer_modelos().get("modelos", []) if m.get("motor", "llama") != "strata"]
+        lista = [c.modelo(m["id"]) for m in c.leer_modelos().get("modelos", []) if not strata.externo(m)]
         lista = [m for m in lista if m and m.get("archivo") and Path(m["archivo"]).exists()]
         faltan = [m for m in lista if a.repetir or not ultimo_csv(m["id"])]
         c.Auto.activo = True

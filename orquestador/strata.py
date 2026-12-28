@@ -2,7 +2,9 @@
 
 Klem abre el servidor de Strata el mismo (python + server.py + un .json) en vez de "strata launch": asi lo cierra al cambiar de
 modelo y la tarjeta queda libre. El .json, el python y el server.py son los que Strata ya uso en este PC: se copian una vez con
-"klem strata" (detectar / adoptar) y Klem solo les cambia el contexto, la cache, el tope de pensar y lo que gano midiendo."""
+"klem strata" (detectar / adoptar) y Klem solo les cambia el contexto, la cache, el tope de pensar y lo que gano midiendo.
+
+Los modelos con "motor": "basalt" entran por las mismas funciones y los atiende basalt.py."""
 from __future__ import annotations
 
 import json
@@ -11,11 +13,31 @@ import re
 import subprocess
 from pathlib import Path
 
+import basalt
 import plataforma as p
 
 STRATA_DIR = Path(os.environ.get("ORQ_STRATA_DIR") or p.IA_BASE / "Strata")
 STRATA_PY = os.environ.get("ORQ_STRATA_PY") or str(p.python_de(STRATA_DIR / ".venv"))
 SERVIDORES = ("terminal/serve/server.py", "serve/server.py")      # desde la 0.2.16 vive en terminal/
+
+
+def externo(m: dict | None) -> bool:
+    """El modelo no lo abre llama-server: es de Strata o de Basalt (su propio servidor, su propia configuracion)."""
+    return bool(m) and m.get("motor") in ("strata", "basalt")
+
+
+def es_basalt(m: dict) -> bool:
+    return m.get("motor") == "basalt"
+
+
+def ve(m: dict) -> bool:
+    """Si puede recibir imagenes. Klem no usa la vision de Strata; la de Basalt si, cuando su configuracion la enciende."""
+    return es_basalt(m) and basalt.ve(m)
+
+
+def sin_vision(m: dict, aj: dict) -> dict:
+    """Basalt: la vision apagada en Sistema deja esa VRAM para expertos."""
+    return {"vision": "off"} if ve(m) and not aj.get("vision") else {}
 
 
 def leer(ruta) -> dict:
@@ -60,6 +82,8 @@ def valor(args: list[str], opcion: str) -> str | None:
 def preparar(m: dict, ctx: int, kv: str, tope: int, destino: Path, mtp: bool = True, cambios: dict | None = None,
              slots: Path | None = None) -> dict:
     """El .json con que se abre: el de Strata (m["config"]) mas lo que decide Klem. m["strataArgs"]: lo que gano al medir."""
+    if es_basalt(m):
+        return basalt.preparar(m, ctx, kv, tope, mtp, cambios)
     sc = leer(p.ruta_os(m["config"]))
     args = [str(p.ruta_os(x)) for x in sc.get("args", [])]
     poner(args, "--max-context", int(ctx))
@@ -85,6 +109,8 @@ def preparar(m: dict, ctx: int, kv: str, tope: int, destino: Path, mtp: bool = T
 
 def archivos(m: dict) -> list[Path]:
     """Los archivos del modelo que nombra su configuracion (todas las partes), para saber cuanta RAM necesita."""
+    if es_basalt(m):
+        return basalt.archivos(m)
     hallados: list[Path] = []
     for x in leer(p.ruta_os(m.get("config") or "")).get("args", []):
         f = Path(p.ruta_os(str(x)))
@@ -94,7 +120,10 @@ def archivos(m: dict) -> list[Path]:
     return hallados
 
 
-def comando(m: dict, run: Path, puerto: int) -> tuple[list[str], str]:
+def comando(m: dict, run: Path, puerto: int, clave: str = "") -> tuple[list[str], str]:
+    """clave: Basalt la recibe aqui; Strata, en el entorno (STRATA_API_KEY)."""
+    if es_basalt(m):
+        return basalt.comando(m, run, puerto, clave)
     py, server = servidor(m)
     return [py, str(server), "--engine", "strata", "--config", str(run), "--port", str(puerto)], str(raiz_de(server))
 
@@ -110,6 +139,8 @@ def listo(r) -> bool:
 
 def problema(m: dict) -> str:
     """Por que este modelo no puede abrir ("" = todo en su lugar). Strata se actualiza seguido y cambia de carpeta."""
+    if es_basalt(m):
+        return basalt.problema(m)
     if not Path(p.ruta_os(m.get("config") or "")).is_file():
         return f"no existe su configuracion {m.get('config')}"
     py, server = servidor(m)
@@ -123,12 +154,12 @@ def problema(m: dict) -> str:
 
 
 # ---------------------------------------------------------------- encontrar el Strata de este PC
-def _lineas_de_comando() -> list[tuple[int, list[str], str]]:
+def lineas_de_comando() -> list[tuple[int, list[str], str]]:
     """(pid, argumentos, ejecutable) de lo que esta corriendo."""
     if p.WINDOWS:
         r = subprocess.run([p.powershell(), "-NoProfile", "-NonInteractive", "-Command",
                             "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); Get-CimInstance Win32_Process | "
-                            "Where-Object { $_.CommandLine -match 'server\\.py' } | "
+                            "Where-Object { $_.CommandLine -match 'server\\.py' -or $_.Name -like 'basalt*' } | "
                             "ForEach-Object { [pscustomobject]@{p=$_.ProcessId;c=$_.CommandLine;e=$_.ExecutablePath} } | ConvertTo-Json -Compress"],
                            capture_output=True, text=True, encoding="utf-8", timeout=60)
         try:
@@ -156,7 +187,7 @@ def partir(linea: str) -> list[str]:
 def corriendo() -> list[dict]:
     """Los servidores de Strata abiertos ahora: {python, servidor, config, pid}."""
     salida, vistos = [], set()
-    for pid, args, exe in _lineas_de_comando():
+    for pid, args, exe in lineas_de_comando():
         i = next((i for i, a in enumerate(args) if re.search(r"(^|[\\/])serve[\\/]server\.py$", a)), None)
         cfg = valor(args, "--config")
         if i is None or not cfg or cfg in vistos:
@@ -228,10 +259,10 @@ def velocidad(resp: dict, segundos: float) -> tuple[float, float]:
     t, u = resp.get("timings") or {}, resp.get("usage") or {}
     lee = float(t.get("prompt_per_second") or 0)
     escribe = float(t.get("predicted_per_second") or 0)
-    n, ms = t.get("generated") or t.get("predicted_n"), t.get("decode_ms") or t.get("predicted_ms")
+    n, ms = t.get("generated") or t.get("predicted_n") or u.get("completion_tokens"), t.get("decode_ms") or t.get("predicted_ms")
     if not escribe and n and ms:
         escribe = float(n) * 1000 / float(ms)
-    n, ms = t.get("prompt_tokens") or t.get("prompt_n"), t.get("prompt_ms")
+    n, ms = t.get("prompt_tokens") or t.get("prompt_n") or u.get("prompt_tokens"), t.get("prompt_ms")
     if not lee and n and ms:
         lee = float(n) * 1000 / float(ms)
     if not escribe and segundos > 0:

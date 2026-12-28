@@ -320,13 +320,13 @@ class Comparador:
         return {"texto": "\n".join(partes), "tokens": tok, "tps": round(sum(tps) / len(tps), 1) if tps else 0, "fin": fin_r}
 
     def args_modelo(self, m: dict, cat: Categoria) -> tuple[list[str], str | None, int]:
-        if m.get("motor") == "strata":
+        if strata.externo(m):
             run = strata.STRATA_DIR / "strata-comparar.json" if not m.get("servidor") else c.LAB / "strata-comparar.json"
             run.parent.mkdir(parents=True, exist_ok=True)
-            sc = strata.preparar(m, cat.ctx, "q8_0", TOPE_PENSAR, run, bool(c.ajustes(m["id"]).get("mtp", True)))
+            sc = strata.preparar(m, cat.ctx, str(c.ajustes(m["id"]).get("kv") or "q8_0"), TOPE_PENSAR, run, bool(c.ajustes(m["id"]).get("mtp", True)))
             run.write_text(json.dumps(sc, ensure_ascii=False, indent=2), encoding="utf-8")
             self.modelo_id = str(m.get("idServidor") or "")
-            c.say("   (Strata: la carga puede tardar varios minutos)")
+            c.say("   (Strata o Basalt: la carga puede tardar varios minutos)")
             return (*strata.comando(m, run, PUERTO), 900)
         exe = c.binario(m)
         kv = str(c.ajustes(m["id"]).get("kv") or "q8_0")     # 01-11: q8 fijo no cabia en modelos afinados con q4 (Phi: 6,5 GB)
@@ -355,7 +355,7 @@ class Comparador:
             if not s.esperar():
                 c.say(f"   No cargo. Revisa {log}", "rojo")
                 return
-            if m.get("motor") == "strata":
+            if strata.externo(m):
                 self.modelo_id = s.nombre_modelo() or self.modelo_id
             for j, p in enumerate(cat.preguntas, 1):
                 c.say(f"   Pregunta {j} de {len(cat.preguntas)}...")
@@ -450,7 +450,7 @@ class Comparador:
         lista = []
         for x in c.leer_modelos().get("modelos", []):
             m = c.modelo(x["id"])
-            if m.get("motor") == "strata":
+            if strata.externo(m):
                 if m.get("config") and not strata.problema(m):
                     lista.append(m)
             elif m.get("archivo") and Path(m["archivo"]).exists():

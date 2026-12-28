@@ -131,11 +131,11 @@ def _norm(x: str) -> str:
 
 
 def leer_modelos() -> list[dict]:
-    """Modelos de modelos.json cuyo archivo existe (o Strata con su config)."""
+    """Modelos de modelos.json cuyo archivo existe (o Strata y Basalt con su config)."""
     lista = rutas_os([plataforma.con_afinado(m) for m in leer_json(MODFILE, {}).get("modelos", [])])
     salida = []
     for m in lista:
-        if m.get("motor") == "strata":
+        if strata.externo(m):
             if m.get("config") and Path(m["config"]).exists():
                 salida.append(m)
         elif m.get("archivo") and Path(m["archivo"]).exists():
@@ -394,19 +394,20 @@ def comando_llama(m: dict, aj: dict) -> tuple[list[str], str]:
 
 
 def comando_strata(m: dict, aj: dict) -> tuple[list[str], str]:
-    """El servidor de Strata con la configuracion que Strata armo para este PC, mas lo que decide Klem (ver strata.py)."""
+    """El servidor de Strata o de Basalt con la configuracion que ya tenias, mas lo que decide Klem (ver strata.py)."""
     falta = strata.problema(m)
     if falta:
         raise RuntimeError(f"{m['nombre']}: {falta}")
-    run = AQUI / "datos" / "strata" / "en-uso.json"
+    run = AQUI / "datos" / m["motor"] / "en-uso.json"
     run.parent.mkdir(parents=True, exist_ok=True)
     try:
         kv_dir().mkdir(parents=True, exist_ok=True)
         slots = kv_dir() if m.get("servidor") else None           # guardar la conversacion: solo los Strata nuevos (0.2+)
     except OSError:
         slots = None
-    escribir_json(run, strata.preparar(m, aj["ctx"], aj["kv"], int(aj.get("topePensar", 3000)), run, bool(aj.get("mtp", True)), slots=slots))
-    return strata.comando(m, run, PUERTO_MODELO)
+    escribir_json(run, strata.preparar(m, aj["ctx"], aj["kv"], int(aj.get("topePensar", 3000)), run, bool(aj.get("mtp", True)),
+                                     strata.sin_vision(m, aj), slots))
+    return strata.comando(m, run, PUERTO_MODELO, LLAMA_CLAVE)
 
 
 # ---------------------------------------------------------------- turnos

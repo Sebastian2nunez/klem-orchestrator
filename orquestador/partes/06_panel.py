@@ -119,7 +119,7 @@ async def api_estado():
     return {
         "modelo": {"id": m["id"], "nombre": m["nombre"], "roles": roles_de,
                    "ngram": ngram_activo(m, leer_config()["ajustes"].get(m["id"], {})),
-                   "puedeNgram": m.get("motor", "llama") != "strata"} if m else None,
+                   "puedeNgram": not strata.externo(m)} if m else None,
         "estado": gestor.estado, "detalle": gestor.detalle,
         "segundos": int(time.time() - gestor.desde) if gestor.desde and gestor.estado in ("listo", "cargando") else 0,
         "esperando": gestor.esperando, "actual": gestor.actual,
@@ -266,7 +266,7 @@ def detectar_modelos(forzar: bool = False) -> list[str]:
             nuevos.append(n)
             cambio = True
     for m in modelos:
-        if m.get("motor") == "strata" or not m.get("archivo"):
+        if strata.externo(m) or not m.get("archivo"):
             continue
         if not m.get("mmproj"):
             mp = buscar_mmproj(m["archivo"])
@@ -296,7 +296,7 @@ async def api_config():
         modelos.append({
             "id": m["id"], "nombre": m.get("nombre", m["id"]), "motor": m.get("motor", "llama"), "adoptado": bool(m.get("servidor")),
             "piensa": bool(m.get("piensa")), "moe": bool(m.get("cpuMoe")),
-            "tieneVision": bool(m.get("mmproj")), "tieneMtp": bool(m.get("mtp") or m.get("servidor")) or "mtp" in Path(str(m.get("archivo", ""))).name.lower(),
+            "tieneVision": bool(m.get("mmproj")) or strata.ve(m), "tieneMtp": bool(m.get("mtp") or m.get("servidor")) or "mtp" in Path(str(m.get("archivo", ""))).name.lower(),
             "ctxMax": m.get("ctxMax"), "ctxMaxQ4": m.get("ctxMaxQ4"),
             "optimizado": m.get("optimizado", ""), "laboratorio": m.get("laboratorio", ""), "nota": m.get("nota", ""),
         })

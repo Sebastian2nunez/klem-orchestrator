@@ -73,7 +73,7 @@ def medir(modelo: str, etiqueta: str) -> dict:
         largo = pedir(cli, f"{time.time()} " + FRASE * 120 + "\nResume en una frase.", mid, 8)
         escribe = [pedir(cli, f"{i} {time.time()} Escribe un cuento sobre un farero.", mid, 200) for i in range(3)]
         usada, total = c.vram()
-        prestada = c.plataforma.ram_prestada("llama-server", "strata")
+        prestada = c.plataforma.ram_prestada("llama-server", "strata", "basalt")
         mem_total, mem_libre = c.plataforma.memoria()
         aj = cfg["ajustes"].get(mid, {})
     return {"fecha": time.strftime("%Y-%m-%d %H:%M"), "sistema": c.plataforma.SECCION, "etiqueta": etiqueta, "modelo": mid,

@@ -32,6 +32,8 @@ jobs:
         run: python -m pytest -q tests
       - name: Strata (de mentira) de punta a punta
         run: python -X utf8 tests/strata_punta_a_punta.py "$RUNNER_TEMP/strata-falso" --sin-servidor
+      - name: Basalt (de mentira) de punta a punta
+        run: python -X utf8 tests/basalt_punta_a_punta.py "$RUNNER_TEMP/basalt-falso" --sin-servidor
       - name: Markdown del chat (seguridad)
         run: node tests/markdown.test.js
       - name: Sintaxis de los scripts de Linux y de la app
@@ -85,3 +87,7 @@ jobs:
         timeout-minutes: 10
         shell: cmd
         run: .venv\Scripts\python.exe -X utf8 tests\strata_punta_a_punta.py "%RUNNER_TEMP%\strata-falso"
+      - name: Basalt (de mentira) de punta a punta
+        timeout-minutes: 10
+        shell: cmd
+        run: .venv\Scripts\python.exe -X utf8 tests\basalt_punta_a_punta.py "%RUNNER_TEMP%\basalt-falso"
