@@ -14,6 +14,7 @@ import pytest
 # Las pruebas nunca tocan el escritorio: sin esto, una prueba de "sudo" le abrio una terminal real al usuario.
 for _v in ("DISPLAY", "WAYLAND_DISPLAY"):
     os.environ.pop(_v, None)
+os.environ["KLEM_SIN_ESCRITORIO"] = "1"
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "orquestador"))
@@ -34,7 +35,17 @@ def _dentro_del_encierro() -> bool:
     return r.returncode != 0 and "uid map" in r.stderr
 
 
+# Prueban piezas que solo existen en Linux: el encierro (Landlock, bwrap), systemd, bash, /proc...
+SOLO_LINUX_PRUEBAS: set = set()
+SOLO_LINUX = {"test_descargas_seguras.py"}
+
+
 def pytest_collection_modifyitems(items):
+    if os.name == "nt":
+        saltar = pytest.mark.skip(reason="solo Linux")
+        for item in items:
+            if item.path.name in SOLO_LINUX or item.originalname in SOLO_LINUX_PRUEBAS:
+                item.add_marker(saltar)
     if _dentro_del_encierro():
         saltar = pytest.mark.skip(reason="dentro del encierro no puede correr; aplicar la corre afuera")
         for item in items:

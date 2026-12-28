@@ -34,3 +34,35 @@ jobs:
         run: |
           for f in linux/*.sh; do bash -n "$f"; done
           for f in orquestador/web/*.js orquestador/sw.js; do node -e "new Function(require('fs').readFileSync('$f','utf8'))"; done
+
+  windows:
+    runs-on: windows-latest
+    env:
+      KLEM_SIN_PAUSA: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalador de Windows
+        shell: cmd
+        run: windows\instalar.cmd
+      - name: Pruebas (pytest)
+        run: .venv\Scripts\python.exe -m pytest -q tests
+      - name: Arranca, contesta y se cierra entero
+        shell: pwsh
+        run: |
+          windows\bin\klem.cmd iniciar
+          if ($LASTEXITCODE) { Get-Content orquestador\registros\orquestador.log; exit 1 }
+          windows\bin\klem.cmd estado
+          curl.exe -sf http://127.0.0.1:8080/app -o NUL; if ($LASTEXITCODE) { throw "la app no abre" }
+          if (Get-NetTCPConnection -LocalPort 8080 -State Listen | Where-Object LocalAddress -ne '127.0.0.1') { throw "quedo abierto a la red" }
+          windows\bin\klem.cmd detener
+          Get-Content orquestador\registros\orquestador.log
+          if (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue) { throw "no se cerro" }
+      - name: Respaldo de ida y vuelta
+        shell: cmd
+        run: |
+          windows\bin\klem.cmd respaldar || exit /b 1
+          .venv\Scripts\python.exe -X utf8 windows\respaldar.py --restaurar --aplicar
