@@ -44,6 +44,8 @@ def _limpiar(orq, tmp_path, monkeypatch, **ajustes):
     g = orq["cabe_al_lado"].__globals__
     monkeypatch.setitem(g, "TARJETA_MEDIDO", tmp_path / "medidos.json")
     monkeypatch.setitem(g, "ajustes_trabajos", lambda: {"modo": "afinado", "esperaMaxChat": 90, "colchon": 25, "ramModeloGB": 0, **ajustes})
+    monkeypatch.setitem(g, "gestor", orq["Gestor"]())
+    orq["prestamos"].clear()
     return g
 
 

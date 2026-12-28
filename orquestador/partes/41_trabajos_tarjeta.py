@@ -310,17 +310,17 @@ async def api_tarjeta():
     return {"prestamo": prestamo_visible(), "medido": {t: medido(t) for t in leer_json(TARJETA_MEDIDO, {}) if t != "modelos" and medido(t)}, **ajustes_trabajos()}
 
 
-_asegurar_sin_trabajos = gestor.asegurar
+_asegurar_sin_trabajos = Gestor.asegurar
 
 
-async def _asegurar_con_trabajos(m: dict) -> None:
+async def _asegurar_con_trabajos(self, m: dict) -> None:
     """Con un trabajo corriendo al lado, cambiar a OTRO modelo espera a que termine: le mediria mal la tarjeta y podrian caerse los dos."""
-    while prestamos and prestamos[0]["alLado"] and prestamos[0]["estado"] == "tuya" and not (gestor.modelo and gestor.modelo["id"] == m["id"]):
+    while prestamos and prestamos[0]["alLado"] and prestamos[0]["estado"] == "tuya" and not (self.modelo and self.modelo["id"] == m["id"]):
         await asyncio.sleep(0.5)
-    await _asegurar_sin_trabajos(m)
+    await _asegurar_sin_trabajos(self, m)
 
 
-gestor.asegurar = _asegurar_con_trabajos
+Gestor.asegurar = _asegurar_con_trabajos
 
 _fila_traza_sin_trabajos = fila_traza
 
