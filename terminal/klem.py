@@ -12,7 +12,10 @@
   klem errores [-n]   ultimas N lineas de registros/errores.log (por defecto 30)
   klem cola | servicio X on|off  cola de la noche / iniciar o detener comfyui, voz, habla, freevideo...
   klem iniciar | detener | reiniciar | abrir
-  klem shell bash|zsh            integracion: Ctrl+G convierte lo que escribiste en un comando
+  klem autoarranque on|off       abrirlo solo al iniciar sesion
+  klem red on|off|clave          dejar entrar al celular u otro PC de la wifi (siempre con clave)
+  klem respaldar [--activar]     respaldo de chats, memoria y configuraciones (--activar: todos los dias)
+  klem shell bash|zsh|powershell integracion: Ctrl+G convierte lo que escribiste en un comando
 
 Variables: KLEM_URL (otro PC), KLEM_CLAVE (si el orquestador pide clave), NO_COLOR."""
 from __future__ import annotations
@@ -29,10 +32,16 @@ import time
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
+KLEM = AQUI.parent
 sys.path.insert(0, str(AQUI))
+sys.path.append(str(KLEM / "orquestador"))
+if sys.stdout is None or sys.stderr is None:             # pythonw (arranque con la sesion): no hay donde escribir
+    sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
+import plataforma  # noqa: E402  (antes que cliente: en Windows lee el archivo "entorno")
 from cliente import Cliente, SinOrquestador  # noqa: E402
 
-KLEM = AQUI.parent
+WINDOWS = plataforma.WINDOWS
+plataforma.colores_consola()
 
 # Ruta al log de errores del orquestador: klem errores lo lee sin depender del servidor
 LOG_ERRORES = KLEM / "orquestador" / "registros" / "errores.log"
@@ -225,13 +234,14 @@ def cmd_ask(cli: Cliente, a) -> int:
     return 0
 
 
+SHELL = plataforma.TERMINAL if WINDOWS else Path(os.environ.get("SHELL", "sh")).name
 PROMPT_CMD = ("Eres un asistente de terminal. Sistema: {so}, shell: {shell}, carpeta actual: {cwd}. "
               "Responde SOLO con el comando (una linea, sin explicacion, sin ```), que haga lo que pide el usuario. "
               "Prefiere comandos seguros y no destructivos. Si no se puede, responde: # no se como")
 
 
 def sugerir_comando(cli: Cliente, descripcion: str, modelo: str) -> str:
-    sistema = PROMPT_CMD.format(so=platform.platform(terse=True), shell=Path(os.environ.get("SHELL", "sh")).name,
+    sistema = PROMPT_CMD.format(so=platform.platform(terse=True), shell=SHELL,
                                 cwd=os.getcwd())
     partes = []
     for tipo, t in cli.chat_stream([{"role": "system", "content": sistema}, {"role": "user", "content": descripcion}],
@@ -241,7 +251,7 @@ def sugerir_comando(cli: Cliente, descripcion: str, modelo: str) -> str:
         elif tipo == "error":
             raise RuntimeError(t)
     cmd = "".join(partes).strip().strip("`").strip()
-    if cmd.startswith(("bash\n", "sh\n")):
+    if cmd.startswith(("bash\n", "sh\n", "powershell\n", "pwsh\n")):
         cmd = cmd.split("\n", 1)[1]
     return cmd.splitlines()[0].strip() if cmd else "# no se como"
 
@@ -261,15 +271,18 @@ def cmd_cmd(cli: Cliente, a) -> int:
     if r == "e":
         try:
             import readline
-            readline.set_startup_hook(lambda: readline.insert_text(cmd))
-            cmd = input(cian("$ "))
-        finally:
+        except ImportError:                      # Windows no lo trae: se escribe de nuevo (vacio = dejarlo igual)
+            cmd = input(cian("$ ")).strip() or cmd
+        else:
             try:
+                readline.set_startup_hook(lambda: readline.insert_text(cmd))
+                cmd = input(cian("$ "))
+            finally:
                 readline.set_startup_hook()
-            except Exception:
-                pass
         r = "s"
     if r in ("s", "si", "sí", "y"):
+        if WINDOWS:
+            return subprocess.call([plataforma.powershell(), "-NoLogo", "-NoProfile", "-Command", cmd])
         return subprocess.call(cmd, shell=True)
     return 0
 
@@ -373,12 +386,33 @@ def _tono(frecs: tuple) -> None:
             w.setsampwidth(2)
             w.setframerate(tasa)
             w.writeframes(bytes(muestras))
-    subprocess.run(["paplay", t.name], check=False, stderr=subprocess.DEVNULL)
+    if WINDOWS:
+        import winsound
+        winsound.PlaySound(t.name, winsound.SND_FILENAME)
+    else:
+        subprocess.run(["paplay", t.name], check=False, stderr=subprocess.DEVNULL)
     os.unlink(t.name)
+
+
+def _oido_por_api(cli: Cliente, accion: str) -> int:
+    activo = bool((cli.estado().get("servicios") or {}).get("oido"))
+    encender = not activo if accion == "alternar" else accion == "on"
+    if accion != "estado":
+        r = cli.post("/api/servicio", {"nombre": "oido", "accion": "iniciar" if encender else "detener", "abrir": False},
+                     timeout=60).get("resultado") or ""
+        if r not in ("escuchando", "apagado"):
+            print(rojo("No pude: ") + r)
+            return 1
+        activo = r == "escuchando"
+        _tono((880, 1320) if activo else (660, 440))
+    print((verde("●") + " Escuchando (di \"Klem, ...\")") if activo else (tenue("○") + " Apagado"))
+    return 0
 
 
 def cmd_oido(cli: Cliente, a) -> int:
     """Control por voz (servicio klem-oido): on/off lo dejan asi tambien al reiniciar el PC."""
+    if WINDOWS:                                  # ahi lo maneja el orquestador, no un servicio del sistema
+        return _oido_por_api(cli, a.accion)
     activo = subprocess.run(["systemctl", "--user", "is-active", "--quiet", "klem-oido"]).returncode == 0
     if a.accion == "estado":
         print((verde("●") + " Escuchando (di \"Klem, ...\")") if activo else (tenue("○") + " Apagado"))
@@ -398,6 +432,39 @@ def cmd_oido(cli: Cliente, a) -> int:
 
 
 # ---------------------------------------------------------------- arrancar / apagar
+def _iniciar_windows(cli: Cliente, aqui: bool) -> int:
+    import klem_windows as kw
+    if aqui:
+        return subprocess.call(kw.argumentos(), cwd=str(KLEM))
+    kw.lanzar()
+    for _ in range(80):
+        if cli.vivo():
+            print(verde("●") + " Orquestador corriendo en " + cli.url + tenue("   (klem abrir · klem tui · klem estado)"))
+            return 0
+        time.sleep(0.5)
+    print(rojo("No respondio en 40 s.") + f" Lo ultimo de {kw.LOG}:\n" + kw.final_del_log())
+    return 1
+
+
+def _detener_windows(cli: Cliente) -> int:
+    import klem_windows as kw
+    kw.REGISTROS.mkdir(parents=True, exist_ok=True)
+    kw.PARAR.touch()
+    try:
+        cli.post("/api/apagar", {"guardar": True}, timeout=40)      # guarda antes la memoria del modelo
+    except (SinOrquestador, RuntimeError, OSError):
+        pass
+    except Exception:                                               # se cerro antes de terminar de contestar
+        pass
+    fin = time.time() + 10
+    while plataforma.puerto_abierto(plataforma.PUERTO) and time.time() < fin:
+        time.sleep(0.3)
+    if plataforma.puerto_abierto(plataforma.PUERTO):
+        plataforma.matar_por_puerto(plataforma.PUERTO, ("python",))
+    print("Orquestador detenido")
+    return 0
+
+
 def _systemd() -> bool:
     return shutil.which("systemctl") is not None and \
         (Path.home() / ".config" / "systemd" / "user" / "klem.service").exists()
@@ -407,6 +474,8 @@ def cmd_iniciar(cli: Cliente, a) -> int:
     if cli.vivo():
         print(verde("●") + " El orquestador ya esta corriendo en " + cli.url)
         return 0
+    if WINDOWS:
+        return _iniciar_windows(cli, a.aqui)
     if a.aqui or not _systemd():
         py = KLEM / ".venv" / "bin" / "python"
         os.execv(str(py if py.exists() else sys.executable),
@@ -422,6 +491,8 @@ def cmd_iniciar(cli: Cliente, a) -> int:
 
 
 def cmd_detener(cli: Cliente, a) -> int:
+    if WINDOWS:
+        return _detener_windows(cli)
     if _systemd():
         subprocess.run(["systemctl", "--user", "stop", "klem"], check=False)
     elif cli.vivo():
@@ -442,6 +513,52 @@ def cmd_reiniciar(cli: Cliente, a) -> int:
     return cmd_iniciar(cli, a)
 
 
+def cmd_autoarranque(cli: Cliente, a) -> int:
+    if WINDOWS:
+        import klem_windows as kw
+        activo = kw.al_inicio(None if a.accion == "estado" else a.accion == "on")
+    else:
+        if not _systemd():
+            raise SystemExit("Falta el servicio: corre  bash linux/instalar.sh")
+        if a.accion != "estado":
+            subprocess.run(["systemctl", "--user", "enable" if a.accion == "on" else "disable", "klem"], check=False)
+        activo = subprocess.run(["systemctl", "--user", "is-enabled", "--quiet", "klem"]).returncode == 0
+    print("Klem " + ("arranca solo al iniciar sesion" if activo else "no arranca solo (klem iniciar)"))
+    return 0
+
+
+def cmd_red(cli: Cliente, a) -> int:
+    """Abre o cierra Klem a la red de la casa. Nunca queda abierto sin clave."""
+    import secrets
+    ruta = KLEM / "orquestador" / "orquestador.json"
+    cfg = json.loads(ruta.read_text(encoding="utf-8-sig")) if ruta.exists() else {}
+    if a.accion in ("on", "off", "clave"):
+        if a.accion != "clave":
+            cfg["accesoRed"] = a.accion == "on"
+        if a.accion == "clave" or (cfg.get("accesoRed") and not cfg.get("claveRed")):
+            cfg["claveRed"] = secrets.token_urlsafe(12)
+        tmp = ruta.with_suffix(".tmp-klem")
+        tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        plataforma.reemplazar(tmp, ruta)
+    if not cfg.get("accesoRed"):
+        print("Red cerrada: solo se entra desde este PC." + (tenue("  (klem reiniciar para aplicar)") if a.accion != "estado" else ""))
+        return 0
+    print("Red abierta con clave. En el celular, en la misma wifi, abre una vez:")
+    print(f"  http://{plataforma.ip_local() or 'IP-DE-ESTE-PC'}:{plataforma.PUERTO}/app?clave={cfg.get('claveRed') or '(sin clave: klem red clave)'}")
+    if a.accion != "estado":
+        print(tenue("klem reiniciar para aplicar") + (tenue(". Si Windows pregunta por el firewall, permite solo redes privadas.")
+                                                       if WINDOWS else ""))
+    return 0
+
+
+def cmd_respaldar(cli: Cliente, a) -> int:
+    if WINDOWS:
+        args = [sys.executable, "-X", "utf8", str(KLEM / "windows" / "respaldar.py")]
+    else:
+        args = ["bash", str(KLEM / "linux" / "respaldar.sh")]
+    return subprocess.call(args + (["--activar"] if a.activar else []))
+
+
 def cmd_abrir(cli: Cliente, a) -> int:
     import webbrowser
     webbrowser.open(f"{cli.url}/app")
@@ -452,7 +569,7 @@ def cmd_tui(cli: Cliente, a) -> int:
     try:
         from tui import correr
     except ImportError as e:
-        raise SystemExit(f"Falta textual ({e}). Instala:  pip install textual   (o corre linux/instalar.sh)")
+        raise SystemExit(f"Falta textual ({e}). Instala:  pip install textual   (o corre {'windows/instalar.cmd' if WINDOWS else 'linux/instalar.sh'})")
     return correr(cli, a.modelo)
 
 
@@ -482,7 +599,30 @@ explicar () { "$@" 2>&1 | tail -80 | klem ask --rapido "Corri: $*. Explica el re
 '''
 
 
+SHELL_POWERSHELL = r'''# Klem Orchestrator: Ctrl+G convierte lo que escribiste en un comando (no lo corre: lo revisas y das Enter)
+Set-PSReadLineKeyHandler -Chord 'Ctrl+g' -ScriptBlock {
+  $linea = $null; $cursor = $null
+  [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$linea, [ref]$cursor)
+  if (-not $linea) { return }
+  $nueva = (klem cmd --solo $linea 2>$null) -join ' '
+  if ($nueva) { [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0, $linea.Length, $nueva) }
+}
+# "ia pregunta" pregunta rapido.  "explicar npm test" corre ESE comando y explica su salida o su error.
+function ia { klem ask --rapido ($args -join ' ') }
+function explicar {
+  $c = $args -join ' '
+  Invoke-Expression "$c 2>&1" | Select-Object -Last 80 | Out-String | klem ask --rapido "Corri: $c. Explica el resultado o el error y como arreglarlo."
+}
+'''
+
+
 def cmd_shell(cli: Cliente, a) -> int:
+    if a.shell == "powershell":
+        print(SHELL_POWERSHELL, end="")
+        if sys.stdout.isatty():
+            print(tenue("\n# Para activarlo agrega a tu perfil (notepad $PROFILE):   klem shell powershell | Out-String | Invoke-Expression"),
+                  file=sys.stderr)
+        return 0
     print(SHELL_ZSH if a.shell == "zsh" else SHELL_BASH, end="")
     if sys.stdout.isatty():
         print(tenue(f"\n# Para activarlo agrega a ~/.{a.shell}rc:   eval \"$(klem shell {a.shell})\""), file=sys.stderr)
@@ -549,15 +689,24 @@ def armar_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_oido)
 
     s = sub.add_parser("iniciar", help="arrancar el orquestador")
-    s.add_argument("--aqui", action="store_true", help="en esta terminal, sin systemd")
+    s.add_argument("--aqui", action="store_true", help="en esta terminal (Ctrl+C lo cierra)")
     s.set_defaults(fn=cmd_iniciar)
     sub.add_parser("detener", help="apagar el orquestador y lo que abrio").set_defaults(fn=cmd_detener)
     sub.add_parser("apagar", help="igual que detener").set_defaults(fn=cmd_detener)
     s = sub.add_parser("reiniciar", help="reiniciar el orquestador")
     s.set_defaults(fn=cmd_reiniciar, aqui=False)
     sub.add_parser("abrir", help="abrir la app en el navegador").set_defaults(fn=cmd_abrir)
-    s = sub.add_parser("shell", help="integracion con bash/zsh")
-    s.add_argument("shell", choices=["bash", "zsh"], nargs="?", default=Path(os.environ.get("SHELL", "bash")).name
+    s = sub.add_parser("autoarranque", help="abrirlo solo al iniciar sesion: on, off, estado")
+    s.add_argument("accion", nargs="?", default="estado", choices=["on", "off", "estado"])
+    s.set_defaults(fn=cmd_autoarranque)
+    s = sub.add_parser("red", help="acceso desde la wifi: on, off, clave (una nueva), estado")
+    s.add_argument("accion", nargs="?", default="estado", choices=["on", "off", "clave", "estado"])
+    s.set_defaults(fn=cmd_red)
+    s = sub.add_parser("respaldar", help="respaldo de chats, memoria y configuraciones")
+    s.add_argument("--activar", action="store_true", help="ademas, uno automatico cada dia")
+    s.set_defaults(fn=cmd_respaldar)
+    s = sub.add_parser("shell", help="integracion con bash/zsh/powershell")
+    s.add_argument("shell", choices=["bash", "zsh", "powershell"], nargs="?", default="powershell" if WINDOWS else Path(os.environ.get("SHELL", "bash")).name
                    if Path(os.environ.get("SHELL", "bash")).name in ("bash", "zsh") else "bash")
     s.set_defaults(fn=cmd_shell)
     return p
