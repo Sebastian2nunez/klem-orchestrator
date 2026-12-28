@@ -9,8 +9,9 @@ WorkingDirectory=@KLEM@
 EnvironmentFile=-@CONF@/entorno
 Environment=ORQ_SIN_NAVEGADOR=1
 Environment=PYTHONUNBUFFERED=1
-# Espera (hasta 60 s) a que este montado el disco de datos: sin el no se ven los modelos. Si no aparece, arranca igual.
-ExecStartPre=-/bin/sh -c 'for i in $(seq 60); do [ -d /mnt/d/IA ] && exit 0; sleep 1; done'
+# Si KLEM_DISCOS (en "entorno") dice donde se monta el disco D, espera hasta 60 s a que aparezca: sin el no se ven los
+# modelos. Si no aparece, arranca igual. Sin KLEM_DISCOS no espera nada: en otro PC se quedaba mudo un minuto.
+ExecStartPre=-/bin/sh -c 'D=$$(printf "%%s" "$$KLEM_DISCOS" | tr ";" "\\n" | sed -n "s/^ *[Dd] *= *//p" | head -n 1); [ -n "$$D" ] || exit 0; for i in $$(seq 60); do [ -d "$$D/IA" ] && exit 0; sleep 1; done'
 ExecStart=@VENV@/bin/python @KLEM@/orquestador/orquestador.py
 # Al detener: la senal va solo al orquestador, que guarda la memoria del modelo y cierra llama-server, ComfyUI, voz...
 # Lo que siga vivo cuando el termine lo mata systemd (con control-group llama-server moria antes de poder guardar).
