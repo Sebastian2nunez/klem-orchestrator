@@ -24,9 +24,9 @@ def _soltar_con_esperas(self) -> None:
     if not motivo or pedido is None or motivo == "modo-juego" or motivo.startswith("trabajo "):
         return
     try:
-        if any(m["id"] == motivo for m in leer_modelos()):
-            return                                     # un pedido de texto: lo anota la parte 21
         clase, fin = esperas.clase_de(motivo), time.time()
+        if clase == "otro" or any(m["id"] == motivo for m in leer_modelos()):
+            return                                     # el id de un modelo: es un pedido de texto y lo anota la parte 21
         guardar_fila({"inicio": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(pedido)), "fecha": time.strftime("%Y-%m-%d"), "hora": ahora(),
                       "clase": clase, "pide": clase, "cola": round(max(0, desde - pedido), 1), "duro": round(fin - desde, 1),
                       "total": round(fin - pedido, 1)})
