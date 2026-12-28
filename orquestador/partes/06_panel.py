@@ -122,7 +122,7 @@ async def api_estado():
                    "puedeNgram": not strata.externo(m)} if m else None,
         "estado": gestor.estado, "detalle": gestor.detalle,
         "segundos": int(time.time() - gestor.desde) if gestor.desde and gestor.estado in ("listo", "cargando") else 0,
-        "esperando": gestor.esperando, "actual": gestor.actual,
+        "esperando": gestor.esperando, "actual": gestor.actual, "trabajo": prestamo_visible(),
         "vram": v, "ram": r,
         "servicios": servicios_abiertos,
         "estudio": [dict(t, nucleo=None) for t in estudio_trabajos[:12]],

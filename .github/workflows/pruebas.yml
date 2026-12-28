@@ -91,3 +91,7 @@ jobs:
         timeout-minutes: 10
         shell: cmd
         run: .venv\Scripts\python.exe -X utf8 tests\basalt_punta_a_punta.py "%RUNNER_TEMP%\basalt-falso"
+      - name: Trabajos de otro programa en la misma fila (de mentira)
+        timeout-minutes: 10
+        shell: cmd
+        run: .venv\Scripts\python.exe -X utf8 tests\trabajos_punta_a_punta.py "%RUNNER_TEMP%\trabajos-falso"

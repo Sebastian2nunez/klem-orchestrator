@@ -605,7 +605,7 @@ function pintar() {
   const c = $("c-modelo");
   c.className = "chip " + (e.estado === "listo" ? "on" : e.estado === "cargando" ? "carga" : e.estado === "error" ? "err" : "");
   c.lastElementChild.innerHTML = e.modelo ? `<b>${escT(e.modelo.nombre)}</b>${e.estado === "cargando" ? " · cargando…" : e.esperando ? ` · ${e.esperando} en cola` : ""}`
-                                          : (e.estado === "error" ? "error: " + escT(e.detalle || "") : "sin modelo cargado");
+                                          : (e.estado === "error" ? "error: " + escT(e.detalle || "") : e.trabajo && e.trabajo.corre ? "tarjeta: " + escT(e.trabajo.nombre) + (e.esperando ? ` · ${e.esperando} en cola` : "") : "sin modelo cargado");
   c.title = e.modelo ? `${e.modelo.nombre} · ${e.estado}${e.modelo.roles.length ? " · " + e.modelo.roles.join(", ") : ""}` : "Sin modelo cargado";
   const cm = $("c-modelo-movil");
   if (cm) { cm.className = c.className; cm.lastElementChild.innerHTML = c.lastElementChild.innerHTML; }

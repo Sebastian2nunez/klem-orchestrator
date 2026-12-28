@@ -120,6 +120,8 @@ def revisar_turno_perdido() -> None:
 async def descargar_como_basalt():
     """La ruta con que otros programas le piden la tarjeta a Basalt o Strata en el 8080: con Klem en ese puerto siguen andando.
     Como ahi, el modelo vuelve solo con el proximo pedido."""
+    if (prestamo_visible() or {}).get("corre") and not gestor.modelo:      # parte 41: ya esta libre, y el turno lo tiene el trabajo
+        return {"ok": True, "loaded": False}
     return {**await api_descargar(), "loaded": False}
 
 

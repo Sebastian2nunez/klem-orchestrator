@@ -447,7 +447,7 @@ class Turno:
         if globals().get("calentar_para_cola"):
             calentar_para_cola(mid)               # va a esperar: mientras tanto se lee su modelo a la RAM
         fut = asyncio.get_running_loop().create_future()
-        item = [mid, fut]
+        item = [mid, fut, time.time()]
         self.cola.append(item)
         try:
             await fut

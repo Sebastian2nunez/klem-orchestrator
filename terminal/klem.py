@@ -18,6 +18,7 @@
   klem medir --etiqueta antes    velocidad, carga y memoria; otra vez con otra etiqueta y muestra la diferencia
   klem basalt adoptar | afinar   usar aqui el modelo que tienes en Basalt, y afinarlo midiendo
   klem strata adoptar | afinar   usar aqui el modelo que tienes en Strata, y afinarlo midiendo
+  klem trabajos adaptar          unir tu gpu.py a la fila de Klem (Blender, ComfyUI...); sin nada, muestra cuanto se gana
   klem comparar --modelos a,b    comparar modelos a ciegas
   klem shell bash|zsh|powershell integracion: Ctrl+G convierte lo que escribiste en un comando
 
@@ -105,6 +106,10 @@ def cmd_estado(cli: Cliente, a) -> int:
         print(f"  RAM       {barra(r['usado'], r['total'])} {r['usado']:.1f} / {r['total']:.1f} GB")
     s = e.get("servicios") or {}
     print("  servicios " + "  ".join((verde("●") if on else tenue("○")) + " " + n for n, on in s.items()))
+    t = e.get("trabajo")
+    if t:
+        print(amarillo(f"  tarjeta   {t['nombre']}: {'corriendo' if t['corre'] else 'espera su turno'} hace {t['segundos'] // 60} min")
+              + tenue(f"  {t['enCola']} mas en cola" if t["enCola"] else ""))
     if e.get("esperando"):
         print(amarillo(f"  {e['esperando']} pedido(s) en cola"))
     if e.get("aprobaciones"):
@@ -648,7 +653,7 @@ def cmd_shell(cli: Cliente, a) -> int:
 
 
 # ---------------------------------------------------------------- main
-GUIONES = {"medir": "medir.py", "strata": "strata_klem.py", "basalt": "basalt_klem.py", "comparar": "comparar.py", "optimizar": "optimizar.py"}
+GUIONES = {"medir": "medir.py", "strata": "strata_klem.py", "basalt": "basalt_klem.py", "trabajos": "trabajos.py", "comparar": "comparar.py", "optimizar": "optimizar.py"}
 
 
 def armar_parser() -> argparse.ArgumentParser:
@@ -729,6 +734,7 @@ def armar_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("medir", help="velocidad, carga y memoria de un modelo, para comparar antes y despues")
     sub.add_parser("strata", help="usar en Klem el modelo que tienes en Strata: detectar, adoptar, afinar, principal, volver")
     sub.add_parser("basalt", help="lo mismo con el modelo que tienes en Basalt")
+    sub.add_parser("trabajos", help="una sola fila para la tarjeta: unir tu gpu.py a Klem y ver cuanto se gana")
     sub.add_parser("comparar", help="comparar modelos a ciegas con las preguntas de pruebas/")
     sub.add_parser("optimizar", help="afinar un modelo de llama.cpp midiendo")
     s = sub.add_parser("shell", help="integracion con bash/zsh/powershell")
