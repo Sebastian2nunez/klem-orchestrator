@@ -21,9 +21,11 @@ jobs:
       - name: Carga de todas las partes del orquestador
         run: python -c "import runpy; runpy.run_path('orquestador/orquestador.py', run_name='prueba')"
       - name: Errores de Python (pyflakes)
-        # Las partes comparten un espacio de nombres: los "undefined name" entre partes son esperados
+        # Las partes comparten un espacio de nombres: se unen en un archivo, igual que al cargarlas, para que un nombre sin
+        # definir se vea. "redefinition" es a proposito: una parte envuelve funciones de las anteriores.
         run: |
-          python -m pyflakes orquestador terminal servicios motor tests | grep -v "undefined name\|imported but unused\|f-string is missing\|redefinition of unused" > pyflakes.txt || true
+          python tests/unir_partes.py > /tmp/klem_unido.py
+          python -m pyflakes /tmp/klem_unido.py orquestador/*.py terminal servicios motor windows linux herramientas-openwebui tests | grep -v "imported but unused\|f-string is missing\|redefinition of unused" > pyflakes.txt || true
           cat pyflakes.txt
           test ! -s pyflakes.txt
       - name: Pruebas (pytest)
