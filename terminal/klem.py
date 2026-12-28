@@ -19,6 +19,7 @@
   klem basalt adoptar | afinar   usar aqui el modelo que tienes en Basalt, y afinarlo midiendo
   klem strata adoptar | afinar   usar aqui el modelo que tienes en Strata, y afinarlo midiendo
   klem trabajos adaptar          unir tu gpu.py a la fila de Klem (Blender, ComfyUI...); sin nada, muestra cuanto se gana
+  klem esperas [exportar A.csv]  cuanto esperas por semana y que cambio de modelo cuesta mas (tambien en /esperas)
   klem comparar --modelos a,b    comparar modelos a ciegas
   klem shell bash|zsh|powershell integracion: Ctrl+G convierte lo que escribiste en un comando
 
@@ -653,7 +654,8 @@ def cmd_shell(cli: Cliente, a) -> int:
 
 
 # ---------------------------------------------------------------- main
-GUIONES = {"medir": "medir.py", "strata": "strata_klem.py", "basalt": "basalt_klem.py", "trabajos": "trabajos.py", "comparar": "comparar.py", "optimizar": "optimizar.py"}
+GUIONES = {"medir": "medir.py", "strata": "strata_klem.py", "basalt": "basalt_klem.py", "trabajos": "trabajos.py", "esperas": "esperas_klem.py",
+           "comparar": "comparar.py", "optimizar": "optimizar.py"}
 
 
 def armar_parser() -> argparse.ArgumentParser:
@@ -734,6 +736,7 @@ def armar_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("medir", help="velocidad, carga y memoria de un modelo, para comparar antes y despues")
     sub.add_parser("strata", help="usar en Klem el modelo que tienes en Strata: detectar, adoptar, afinar, principal, volver")
     sub.add_parser("basalt", help="lo mismo con el modelo que tienes en Basalt")
+    sub.add_parser("esperas", help="cuanto esperas por semana y en que; exportar a CSV o SQLite")
     sub.add_parser("trabajos", help="una sola fila para la tarjeta: unir tu gpu.py a Klem y ver cuanto se gana")
     sub.add_parser("comparar", help="comparar modelos a ciegas con las preguntas de pruebas/")
     sub.add_parser("optimizar", help="afinar un modelo de llama.cpp midiendo")

@@ -15,7 +15,6 @@ corre lo suyo como siempre y la devuelve (motor/klem_gpu.py es ese lado). Asi el
 - Al final el modelo vuelve cuando hay RAM: Basalt con poca RAM lee del disco y se arrastra.
 "trabajosGpu": {"modo": "simple"} hace lo de antes (descargar y volver a cargar en cada trabajo): sirve para comparar midiendo."""
 
-TARJETA_REG = LOGDIR / "trabajos_tarjeta.jsonl"
 TARJETA_MEDIDO = LOGDIR / "trabajos_medidos.json"     # tipo -> {"vram": [MiB...], "ram": [MiB...], "seg": [...], "sigue": [...]}, los ultimos 5
 TARJETA_VIVO = LOGDIR / "prestamo.json"               # el prestamo en curso, por si Klem se reinicia a la mitad
 MARGEN_VRAM, MARGEN_RAM = 400, 2048                   # MiB que tienen que sobrar para correr al lado del modelo
@@ -116,14 +115,14 @@ def prestamo_visible() -> dict | None:
 
 def _anotar_vivo(p: dict | None) -> None:
     try:
-        escribir_json(TARJETA_VIVO, {k: p[k] for k in ("id", "tipo", "nombre", "comfy", "pid", "pidCola")} if p else {})
+        escribir_json(TARJETA_VIVO, {k: p[k] for k in ("id", "tipo", "nombre", "clase", "comfy", "pid", "pidCola")} if p else {})
     except OSError:
         pass
 
 
 def _nuevo_prestamo(d: dict) -> dict:
     return {"id": str(d["id"])[:80], "tipo": str(d.get("tipo") or "?")[:80], "nombre": str(d.get("nombre") or d.get("tipo") or "?")[:80],
-            "comfy": bool(d.get("comfy")), "pid": int(d.get("pid") or 0), "pidCola": int(d.get("pidCola") or 0), "pedido": time.time(),
+            "clase": d["clase"] if d.get("clase") in ("3D", "imagen") else "otro", "comfy": bool(d.get("comfy")), "pid": int(d.get("pid") or 0), "pidCola": int(d.get("pidCola") or 0), "pedido": time.time(),
             "desde": 0.0, "estado": "espera", "alLado": False, "cedio": False, "sigueDeOtro": False, "quedan": 0, "codigo": None}
 
 
@@ -156,14 +155,12 @@ async def _correr_prestamo(p: dict) -> None:
     _anotar_si_sigue(p["tipo"], False)                     # si llega otro enseguida, api_tarjeta_pedir lo corrige
     if p["codigo"] == 0:                                   # uno que fallo no dice cuanto ocupa
         _aprender(p)
-    fila = {"fecha": time.strftime("%Y-%m-%d"), "hora": ahora(), "id": p["id"], "tipo": p["tipo"], "modo": ajustes_trabajos()["modo"],
-            "espero": round(p["desde"] - p["pedido"], 1), "duro": p["seg"], "vramMiB": p["pico"], "ramMiB": p["ram"], "alLado": p["alLado"],
-            "sigueDeOtro": p["sigueDeOtro"], "codigo": p["codigo"]}
-    try:
-        with open(TARJETA_REG, "a", encoding="utf-8") as f:
-            f.write(json.dumps(fila, ensure_ascii=False) + "\n")
-    except OSError:
-        pass
+    # en la misma bitacora que los pedidos (parte 21): el nombre del script, nunca sus argumentos
+    script = p["tipo"].split(" ")[0]
+    guardar_fila({"inicio": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(p["pedido"])), "fecha": time.strftime("%Y-%m-%d"), "hora": ahora(),
+                  "clase": p["clase"], "pide": f"trabajo: {script}", "trabajo": script, "modo": ajustes_trabajos()["modo"],
+                  "cola": round(p["desde"] - p["pedido"], 1), "duro": p["seg"], "total": round(time.time() - p["pedido"], 1), "vramMiB": p["pico"],
+                  "ramMiB": p["ram"], "alLado": p["alLado"], "sigueDeOtro": p["sigueDeOtro"], "codigo": p["codigo"]})
 
 
 async def _vaciar_comfy(hace_falta: int) -> None:

@@ -27,7 +27,7 @@ def leer(nombre):
 def main():
     dias = int(sys.argv[1]) if len(sys.argv) > 1 else 0
     desde = time.strftime("%Y-%m-%d", time.localtime(time.time() - dias * 86400)) if dias else ""
-    p = [x for x in leer("pedidos.jsonl") if x.get("fecha") and x["fecha"] >= desde]
+    p = [x for x in leer("pedidos.jsonl") if x.get("fecha") and x["fecha"] >= desde and not x.get("clase")]
     sin_fecha = sum(1 for x in leer("pedidos.jsonl") if not x.get("fecha"))
     print(f"Pedidos con fecha: {len(p)} (sin fecha, de antes del registro nuevo: {sin_fecha})")
     por_modelo = collections.defaultdict(list)

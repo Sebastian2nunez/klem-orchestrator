@@ -43,10 +43,10 @@ def resumen(trabajos: list[dict], pedidos: list[dict]) -> list[dict]:
     """Una fila por modo. "primerToken": desde que llega el primer pedido despues de un trabajo hasta su primera palabra."""
     filas = []
     for modo in ("simple", "afinado"):
-        t = [x for x in trabajos if x.get("modo") == modo]
+        t = [x for x in trabajos if x.get("trabajo") and x.get("modo") == modo]
         p = [sum(x.get(k) or 0 for k in ("cola", "carga", "preparar", "primerToken")) for x in pedidos if x.get("trasTrabajo") == modo]
         if t or p:
-            filas.append({"modo": modo, "trabajos": len(t), "espera": c.mediana([x["espero"] for x in t]) if t else None,
+            filas.append({"modo": modo, "trabajos": len(t), "espera": c.mediana([x["cola"] for x in t]) if t else None,
                           "ahorradas": sum(bool(x.get("alLado") or x.get("sigueDeOtro")) for x in t),
                           "primerToken": round(c.mediana(p), 1) if p else None, "pedidos": len(p)})
     return filas
@@ -63,7 +63,8 @@ def ver() -> None:
             c.say(f"  {tipo}: ~{m['seg']:.0f} s" + (f", {m['vram']} MiB de VRAM" if m["vram"] is not None else ""))
     except (OSError, ValueError, KeyError):
         c.say("Klem no esta corriendo: gpu.py va con su propia cola.", "amarillo")
-    filas = resumen(lineas("trabajos_tarjeta.jsonl"), lineas("pedidos.jsonl"))
+    todo = lineas("pedidos.jsonl")
+    filas = resumen(todo, todo)
     if not filas:
         c.say("Todavia no hay trabajos medidos. Si no lo has hecho:  klem trabajos adaptar")
         return

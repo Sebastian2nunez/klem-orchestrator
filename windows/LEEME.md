@@ -56,6 +56,36 @@ klem basalt principal
 - La visión se prende y apaga en Sistema. Apagada deja más VRAM.
 - Si Basalt está en otra carpeta: `klem basalt adoptar "RUTA\basalt_config.json"`, o `ORQ_BASALT_DIR` en `entorno`.
 
+## Tu gpu.py y Klem: una sola fila para la tarjeta
+Si lanzas Blender, ComfyUI u otros scripts con un `gpu.py` que tiene su propia cola (`run`, `esperar`, `worker`), Klem puede repartir la
+tarjeta entre esos trabajos y sus modelos:
+```bat
+rem agrega un bloque al final de ese archivo y deja una copia del original al lado. Sin ruta, lo busca
+klem trabajos adaptar "RUTA\gpu.py"
+rem que corre ahora y cuánto se ganó
+klem trabajos
+rem lo deja como estaba
+klem trabajos deshacer "RUTA\gpu.py"
+```
+- **Los comandos no cambian** y los trabajos los sigue corriendo `gpu.py`. Klem solo le presta la tarjeta: no recibe el comando, así que el
+  chat no gana una forma de correr cosas sin preguntarte. Con Klem cerrado, `gpu.py` usa su propia cola como antes.
+- **Los trabajos seguidos comparten el turno**: el modelo sale una vez y vuelve al final, y ComfyUI no se vacía entre uno y otro.
+- **Un trabajo que ya empezó no se corta.** Si preguntas algo mientras corre, Klem contesta cuando termina. El siguiente pasa antes que tú
+  solo si por las veces anteriores se sabe que alcanza dentro de `esperaMaxChat` (90 segundos desde que preguntaste).
+- **El modelo se queda** cuando el trabajo cabe al lado. Klem lo decide con lo que ocupó ese tipo de trabajo las veces anteriores; las dos
+  primeras veces, y siempre con ComfyUI, lo saca.
+- **Vuelve cuando hay RAM.** Basalt cargado con poca RAM libre lee del disco y se queda lento. Klem espera hasta 2 minutos a tener unos
+  22 GB libres (en un PC de 32) o lo que ese modelo soltó al salir, si es más.
+- Para medir la diferencia: `klem trabajos modo simple` descarga y carga en cada trabajo, `klem trabajos modo afinado` es lo normal, y
+  `klem trabajos` muestra los dos lado a lado.
+- Se ajusta en `orquestador.json`: `"trabajosGpu": {"esperaMaxChat": 90, "colchon": 25, "ramModeloGB": 0}`. `colchon` son los segundos que
+  espera por otro trabajo antes de volver a cargar el modelo; si después de ese script nunca viene otro, no espera.
+
+## Página de esperas
+`http://localhost:8080/esperas` (también en Sistema > Pedidos, y en Más desde el celular): cuánto esperas por semana y en qué, qué cambio
+de modelo cuesta más y cuántas recargas ahorró la fila compartida. Se llena sola con el uso.
+`klem esperas exportar esperas.csv` o `esperas.sqlite` deja una fila por pedido o trabajo, solo con tiempos y nombres de modelos.
+
 ## Lo que cambia respecto de Linux
 - **Los comandos siempre preguntan.** En Linux el modelo corre comandos encerrado y sin preguntar. Windows no trae un encierro igual,
   así que ves el comando exacto y decides, también en modo automático y en los trabajos de noche (sin respuesta en 5 minutos, no

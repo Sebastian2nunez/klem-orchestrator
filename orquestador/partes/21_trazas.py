@@ -7,7 +7,7 @@ nombres (como si fueran un solo archivo), asi que aqui se usa todo lo definido e
 La parte 05 la llama con globals().get("guardar_traza"): sin esta parte el proxy anda igual."""
 
 TRAZAS = LOGDIR / "pedidos.jsonl"
-TRAZAS_MAX = 5 * 2**20                  # al pasar de 5 MB se guarda como pedidos.anterior.jsonl y se empieza otro
+TRAZAS_MAX = 20 * 2**20                 # al pasar de 20 MB (meses: de aqui sale /esperas) se guarda como pedidos.anterior.jsonl y se empieza otro
 ETAPAS = ("cola", "carga", "preparar", "primerToken", "generar", "total")
 
 
@@ -18,7 +18,7 @@ def _entre(t: dict, a: str, b: str) -> float | None:
 def fila_traza(reg: dict, t: dict) -> dict:
     fin = time.time()
     t = dict(t, _fin=fin)
-    fila = {"fecha": time.strftime("%Y-%m-%d"), "hora": reg.get("hora"), "pide": reg.get("pide"), "modelo": reg.get("modelo"), "ruta": reg.get("ruta"),
+    fila = {"inicio": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t.get("_llego", fin))), "fecha": time.strftime("%Y-%m-%d"), "hora": reg.get("hora"), "pide": reg.get("pide"), "modelo": reg.get("modelo"), "ruta": reg.get("ruta"),
             "estado": reg.get("estado"), "stream": t.get("_stream"), "mensajes": t.get("_msgs"),
             "herramientas": t.get("_tools"),
             "cola": _entre(t, "_llego", "_turno"), "carga": _entre(t, "_turno", "_cargado"),
@@ -49,7 +49,12 @@ def guardar_traza(reg: dict, t: dict) -> None:
     if t.get("_guardada"):
         return
     t["_guardada"] = True
-    linea = json.dumps(fila_traza(reg, t), ensure_ascii=False) + "\n"
+    guardar_fila(fila_traza(reg, t))
+
+
+def guardar_fila(fila: dict) -> None:
+    """Una linea en registros/pedidos.jsonl. Lo que no es chat (imagen, 3D, un trabajo de afuera) lleva "clase" (partes 41 y 42)."""
+    linea = json.dumps(fila, ensure_ascii=False) + "\n"
     try:
         if TRAZAS.exists() and TRAZAS.stat().st_size > TRAZAS_MAX:
             plataforma.reemplazar(TRAZAS, TRAZAS.with_name("pedidos.anterior.jsonl"))
@@ -78,8 +83,8 @@ def leer_trazas(n: int = 200) -> list[dict]:
 
 
 def resumen_trazas(filas: list[dict]) -> dict:
-    """Mediana, percentil 90 y maximo de cada etapa (en segundos)."""
-    res = {}
+    """Mediana, percentil 90 y maximo de cada etapa (en segundos), solo de los pedidos de texto."""
+    res, filas = {}, [x for x in filas if not x.get("clase")]
     for e in ETAPAS:
         v = sorted(x[e] for x in filas if isinstance(x.get(e), (int, float)))
         if v:

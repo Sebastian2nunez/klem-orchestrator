@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esperas · Klem</title>
+<script>try { const t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.tema = t; } catch (e) {}</script>
+<link rel="stylesheet" href="/web/tema.css">
+<style>
+  :root { --e1: #338ced; --e2: #e76624; --e3: #00a888; --e4: #d28e05; }
+  @media (prefers-color-scheme: light) { :root:not([data-tema="oscuro"]) { --e1: #257de0; --e2: #f47230; --e3: #00b894; --e4: #f2a600; } }
+  :root[data-tema="claro"] { --e1: #257de0; --e2: #f47230; --e3: #00b894; --e4: #f2a600; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-size: 15px; line-height: 1.45; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
+  h1 { font: 400 28px/1.1 var(--serif); margin: 0; flex: 1 1 auto; }
+  h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+  p { margin: 0 0 12px; color: var(--suave); }
+  a, select { color: var(--texto); }
+  .btn, select { font: inherit; font-size: 14px; background: var(--panel2); border: 1px solid var(--borde2); border-radius: 8px; padding: 8px 12px;
+                 text-decoration: none; min-height: 40px; }
+  :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  section { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; margin-bottom: 14px; }
+  .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+  .datos b { display: block; font-size: 24px; font-weight: 600; }
+  .datos span { color: var(--suave); font-size: 13.5px; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--suave); margin-bottom: 14px; }
+  .leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .grafico { position: relative; height: 220px; margin-left: 52px; }
+  .linea { position: absolute; left: 0; right: 0; border-top: 1px solid var(--borde); }
+  .linea span { position: absolute; right: 100%; top: -9px; margin-right: 8px; font-size: 12px; color: var(--suave); white-space: nowrap; }
+  .columnas { position: absolute; inset: 0; display: flex; }
+  .col { flex: 1 1 0; min-width: 0; border: 0; padding: 0; background: none; display: flex; flex-direction: column; justify-content: flex-end;
+         align-items: center; gap: 2px; cursor: pointer; }
+  .col:hover, .col.sel { background: var(--acento-suave); }
+  .col div { width: min(24px, 70%); }
+  .col div:first-child { border-radius: 4px 4px 0 0; }
+  .fechas { display: flex; margin: 6px 0 0 52px; font-size: 12px; color: var(--suave); }
+  .fechas span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; }
+  .detalle { min-height: 44px; margin-top: 12px; font-size: 14px; }
+  .tabla { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: right; padding: 8px 0 8px 14px; border-top: 1px solid var(--borde); font-variant-numeric: tabular-nums; }
+  th { color: var(--suave); font-weight: 500; border: 0; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  summary { cursor: pointer; margin-top: 12px; color: var(--suave); min-height: 32px; }
+  .vacio { text-align: center; padding: 40px 16px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Esperas</h1>
+    <select id="semanas" aria-label="Cuántas semanas mostrar"><option value="4">4 semanas</option><option value="12" selected>12 semanas</option><option value="26">26 semanas</option></select>
+    <a class="btn" href="/api/esperas.csv" download>Descargar CSV</a>
+    <a class="btn" href="/app">Volver a Klem</a>
+  </header>
+  <div id="todo" aria-live="polite"><p>Leyendo lo medido…</p></div>
+</main>
+<script>
+const ETAPAS = [["cola_s", "En la fila", "--e1"], ["carga_s", "Cargando el modelo", "--e2"], ["leer_s", "Leyendo tu mensaje", "--e3"], ["escribir_s", "Escribiendo", "--e4"]];
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (x, d) => x.toLocaleString("es-CL", { maximumFractionDigits: d });
+const dura = s => s == null ? "sin dato" : s < 60 ? num(s, 1) + " s" : s < 5400 ? num(s / 60, 0) + " min" : num(s / 3600, 1) + " h";
+const dia = f => new Date(f + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" }).replace(".", "");
+const veces = (n, uno, mas) => `${num(n, 0)} ${n === 1 ? uno : mas}`;
+const suma = s => ETAPAS.reduce((t, [k]) => t + s[k], 0);
+let DATOS = null;
+
+function paso(max) {                          // una marca redonda para el eje, en segundos
+  for (const p of [1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 10800, 18000, 36000, 72000]) if (max / p <= 4) return p;
+  return Math.ceil(max / 4 / 36000) * 36000;
+}
+function elegir(i) {
+  document.querySelectorAll(".col").forEach((c, n) => { c.classList.toggle("sel", n === i); c.setAttribute("aria-pressed", n === i); });
+  const s = DATOS.semanas[i];
+  document.getElementById("detalle").innerHTML = `<b>Semana del ${dia(s.semana)}:</b> ` + (suma(s) ? ETAPAS.map(([k, n]) => `${n.toLowerCase()} ${dura(s[k])}`).join(", ") + ". " : "")
+    + `${veces(s.pedidos, "pedido", "pedidos")} al chat y ${veces(s.trabajos, "trabajo", "trabajos")} de la tarjeta.`;
+}
+function pintar(r) {
+  DATOS = r;
+  if (!r.pedidos && !r.trabajos) {
+    document.getElementById("todo").innerHTML = '<section class="vacio"><h2>Todavía no hay nada medido</h2><p>Esto se llena solo mientras usas Klem. Vuelve después de unos pedidos.</p></section>';
+    return;
+  }
+  const t = r.totales, espera = t.cola_s + t.carga_s + t.leer_s, c = r.cambios[0], a = r.ahorro;
+  const max = Math.max(...r.semanas.map(suma), 1), p = paso(max), tope = Math.ceil(max / p) * p;
+  const cada = Math.ceil(r.semanas.length / 6), marcas = [];
+  for (let v = 0; v <= tope; v += p) marcas.push(v);
+  let h = `<section class="datos">
+    <div><b>${dura(espera)}</b><span>esperando la primera palabra, en ${veces(r.pedidos, "pedido", "pedidos")}</span></div>
+    <div><b>${dura(r.primera_palabra_s)}</b><span>es lo típico por pedido (mediana)</span></div>
+    ${a.recargas ? `<div><b>${veces(a.recargas, "recarga", "recargas")}</b><span>ahorró la fila compartida${a.segundos ? `, unos ${dura(a.segundos)} (estimado con tu carga típica de ${dura(a.carga_s)})` : ""}</span></div>` : ""}
+  </section>`;
+  if (r.pedidos) h += `<section><h2>En qué se va el tiempo cada semana</h2><p>Toca una semana para ver el detalle.</p>
+    <div class="leyenda">${ETAPAS.map(([, n, v]) => `<span><i style="background:var(${v})"></i>${n}</span>`).join("")}</div>
+    <div class="grafico">${marcas.map(v => `<div class="linea" style="bottom:${v / tope * 100}%"><span>${v ? dura(v) : "0"}</span></div>`).join("")}
+      <div class="columnas">${r.semanas.map((s, i) => `<button class="col" onclick="elegir(${i})" aria-label="Semana del ${dia(s.semana)}, ${dura(suma(s))}" title="Semana del ${dia(s.semana)}: ${dura(suma(s))}">`
+        + [...ETAPAS].reverse().filter(([k]) => s[k] > 0).map(([k, , v]) => `<div style="height:${s[k] / tope * 100}%;background:var(${v})"></div>`).join("") + "</button>").join("")}</div></div>
+    <div class="fechas">${r.semanas.map((s, i) => `<span>${(r.semanas.length - 1 - i) % cada ? "" : dia(s.semana)}</span>`).join("")}</div>
+    <div class="detalle" id="detalle"></div>
+    <details><summary>Ver como tabla</summary><div class="tabla"><table><tr><th>Semana del</th>${ETAPAS.map(([, n]) => `<th>${n}</th>`).join("")}<th>Pedidos</th></tr>
+      ${r.semanas.map(s => `<tr><td>${dia(s.semana)}</td>${ETAPAS.map(([k]) => `<td>${dura(s[k])}</td>`).join("")}<td>${num(s.pedidos, 0)}</td></tr>`).join("")}</table></div></details></section>`;
+  h += `<section><h2>Qué cambio de modelo cuesta más</h2>` + (c ? `<p>El que más suma es pasar de ${esc(c.de)} a ${esc(c.a)}: ${dura(c.total_s)} en total.</p>
+    <div class="tabla"><table><tr><th>Cambio</th><th>Veces</th><th>Cada vez</th><th>En total</th></tr>
+    ${r.cambios.map(x => `<tr><td>${esc(x.de)} → ${esc(x.a)}</td><td>${num(x.veces, 0)}</td><td>${dura(x.mediana_s)}</td><td>${dura(x.total_s)}</td></tr>`).join("")}</table></div>`
+    : "<p>Ningún pedido tuvo que esperar una carga.</p>") + "</section>";
+  if (r.clases.length) h += `<section><h2>Trabajos que usaron la tarjeta</h2><div class="tabla"><table><tr><th>Tipo</th><th>Veces</th><th>Esperó</th><th>Duró</th><th>En total</th></tr>
+    ${r.clases.map(x => `<tr><td>${esc(x.clase[0].toUpperCase() + x.clase.slice(1))}</td><td>${num(x.veces, 0)}</td><td>${dura(x.espera_s)}</td><td>${dura(x.dura_s)}</td><td>${dura(x.total_s)}</td></tr>`).join("")}</table></div></section>`;
+  document.getElementById("todo").innerHTML = h + "<p>Esta página y el CSV usan solo tiempos y nombres de modelos. Lo que escribes no sale en ninguno.</p>";
+  if (r.pedidos) elegir(r.semanas.length - 1);
+}
+async function cargar() {
+  try {
+    const r = await fetch("/api/esperas?semanas=" + document.getElementById("semanas").value);
+    if (!r.ok) throw 0;
+    pintar(await r.json());
+  } catch (e) { document.getElementById("todo").innerHTML = '<section class="vacio"><h2>No pude leer lo medido</h2><p>Revisa que Klem siga abierto y recarga la página.</p></section>'; }
+}
+document.getElementById("semanas").onchange = cargar;
+cargar();
+</script>
+</body>
+</html>

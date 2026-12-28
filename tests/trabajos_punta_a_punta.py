@@ -3,8 +3,8 @@ Solo para una copia limpia (GitHub Actions): usa y cambia modelos.json y orquest
 
   python tests/trabajos_punta_a_punta.py CARPETA_VACIA"""
 import json
-import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -48,8 +48,9 @@ def esperar(que, limite=90):
 
 cli = httpx.Client(base_url="http://127.0.0.1:8080", timeout=120)
 estado = lambda: {k: v for k, v in cli.get("/api/estado").json().items() if k in ("modelo", "estado", "trabajo", "eventos")}
-REG = RAIZ / "orquestador" / "registros" / "trabajos_tarjeta.jsonl"
-trabajos = lambda: [json.loads(x) for x in REG.read_text(encoding="utf-8").splitlines()] if REG.exists() else []
+REG = RAIZ / "orquestador" / "registros" / "pedidos.jsonl"
+pedidos = lambda: [json.loads(x) for x in REG.read_text(encoding="utf-8").splitlines()] if REG.exists() else []
+trabajos = lambda: [x for x in pedidos() if x.get("trabajo")]
 
 
 def preguntar():
@@ -86,7 +87,8 @@ try:
     esperar(lambda: "termino dos" in pasos())
     assert "descargar propio" not in pasos() and "vaciar comfy" not in pasos(), pasos()
     esperar(lambda: estado()["estado"] == "listo")
-    assert [(t["id"], t["sigueDeOtro"], t["codigo"]) for t in trabajos()] == [("uno", False, 0), ("dos", True, 0)], trabajos()
+    assert [(t["trabajo"], t["clase"], t["sigueDeOtro"], t["codigo"]) for t in trabajos()] == [
+        ("con_comfy.py", "imagen", False, 0), ("con_comfy.py", "imagen", True, 0)], trabajos()
     # 3. el chat pregunta a la mitad: el trabajo no se corta, y el que sigue (largo, no se sabe cuanto) lo deja pasar
     encolar("tres", "cuatro")
     esperar(lambda: "lanzo tres" in pasos())
@@ -96,14 +98,13 @@ try:
     h.join(60)
     assert "termino tres" in hora["pasos"] and "lanzo cuatro" not in hora["pasos"], hora
     esperar(lambda: "termino cuatro" in pasos())
-    filas = [json.loads(x) for x in (REG.parent / "pedidos.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert any(f.get("trasTrabajo") == "afinado" for f in filas), filas[-3:]
+    assert any(f.get("trasTrabajo") == "afinado" for f in pedidos()), pedidos()[-3:]
     # 4. se cae el programa entero a la mitad: Klem recupera la tarjeta y el chat contesta
     encolar("cinco")
     esperar(lambda: "lanzo cinco" in pasos())
     worker.kill()
     preguntar()
-    assert trabajos()[-1]["id"] == "cinco" and trabajos()[-1]["codigo"] is None, trabajos()
+    assert len(trabajos()) == 5 and trabajos()[-1]["codigo"] is None, trabajos()
     # 5. modo simple: uno por uno
     klem("trabajos", "modo", "simple")
     worker = abrir()
@@ -111,6 +112,17 @@ try:
     esperar(lambda: "termino siete" in pasos())
     assert [t["sigueDeOtro"] for t in trabajos()[-2:]] == [False, False], trabajos()
     klem("trabajos")
+    # 6. la pagina de esperas y sus salidas
+    r = cli.get("/api/esperas").json()
+    assert r["trabajos"] == 7 and r["pedidos"] >= 3 and r["ahorro"]["recargas"] >= 1 and r["cambios"], r
+    assert "/api/esperas.csv" in cli.get("/esperas").text
+    texto = cli.get("/api/esperas.csv").text
+    assert texto.startswith("inicio,semana,clase") and "cinco" not in texto and "hola" not in texto
+    klem("esperas")
+    klem("esperas", "exportar", str(carpeta / "esperas.sqlite"))
+    con = sqlite3.connect(carpeta / "esperas.sqlite")
+    assert con.execute("SELECT count(*) FROM esperas WHERE clase = 'imagen'").fetchone() == (2,)
+    con.close()
 finally:
     (D / "basta").touch()
     if worker:

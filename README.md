@@ -40,6 +40,8 @@ octubre y noviembre de 2026: sirve para elegir en este PC, no como ranking. Preg
   la primera que pasa. Si ninguna pasa, los archivos quedan como estaban. `"intentosCodigo": 0` lo apaga.
 - **Basalt y Strata además de llama.cpp**: `klem basalt adoptar` o `klem strata adoptar` agrega el modelo que ya usas ahí, por ejemplo
   Qwen4-35B-A3B. Basalt es solo para tarjetas RTX 50.
+- **Una sola fila para la tarjeta**: los trabajos de otro programa con cola propia (Blender, ComfyUI, scripts) piden turno en Klem, y el
+  modelo sale y vuelve una vez por tanda (`klem trabajos`). La página `/esperas` muestra en qué se va la espera cada semana.
 - **Consultas entre modelos**: un modelo puede preguntarle a otro (por ejemplo, el constructor al revisor) sin perder
   su conversación.
 - **Temas delicados** (plata, salud, temas legales, datos personales) se desvían a un modelo configurable aparte.
@@ -93,6 +95,8 @@ python motor/laboratorio.py --modelo <id> --aplicar                  # ngram, si
 python motor/comparar.py --categoria programador --modelos id1,id2   # comparador ciego (pruebas/)
 klem basalt adoptar | afinar | comparar | principal | volver         # el modelo que tienes en Basalt
 klem strata adoptar | afinar | comparar | principal | volver         # el modelo que tienes en Strata
+klem trabajos adaptar | deshacer | modo                              # una sola fila con tu gpu.py (Blender, ComfyUI...)
+klem esperas [exportar esperas.csv]                                  # en qué se va la espera cada semana (también en /esperas)
 klem medir --etiqueta antes                                          # carga, lectura, escritura, VRAM y RAM: antes y después
 python motor/medir-oc.py --etiqueta oc                               # velocidad y relojes de la tarjeta
 python motor/probar-orquestador.py                                   # chequeo rápido de las rutas

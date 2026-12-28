@@ -106,7 +106,9 @@ def integrar(g: dict, orden: str = "") -> None:
 
     def datos(id_: str, cmd: list, comfy=False, **mas) -> dict:
         texto = " ".join(map(str, cmd))
-        return {"id": id_, "nombre": id_, "tipo": tipo_de(cmd), "comfy": bool(comfy or any(x in texto for x in g.get("USA_COMFY", ()))), **mas}
+        comfy = bool(comfy or any(x in texto for x in g.get("USA_COMFY", ())))
+        clase = "imagen" if comfy else "3D" if "blender" in texto.lower() else "otro"
+        return {"id": id_, "nombre": id_, "tipo": tipo_de(cmd), "clase": clase, "comfy": comfy, **mas}
 
     def primero() -> dict | None:
         cola = de["cola_cargar"]()
