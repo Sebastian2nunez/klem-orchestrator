@@ -1,0 +1,57 @@
+# Klem en Windows
+
+Corre directo en Windows, sin WSL ni Docker, con el mismo código que en Linux.
+
+## Instalar
+1. Python 3.10 o más nuevo (`winget install Python.Python.3.12` si no lo tienes) y el driver de NVIDIA.
+2. Doble clic en `windows\instalar.cmd`. No pide administrador. Arma `.venv`, busca tus `.gguf` y tu `llama-server.exe`, y agrega el
+   comando `klem` a tu PATH. Si tus modelos están en una carpeta rara: `windows\instalar.cmd --modelos "E:\mis modelos"`.
+3. Si dice que falta `llama-server`:
+   - `windows\instalar-extras.cmd llama` baja el oficial con CUDA. No lee los Bonsai `PTQ1_0`.
+   - `windows\compilar-llama.cmd URL CARPETA` compila el fork que sí los lee (Git, Visual Studio Build Tools con C++ y CUDA Toolkit
+     12.8 o más nuevo). Después corre `instalar.cmd` otra vez.
+
+Se puede correr de nuevo cuando quieras: no pisa una configuración que ya exista.
+
+## Usar
+| Qué | Cómo |
+|---|---|
+| Abrir | `windows\Abrir Klem.cmd`, o `klem iniciar` y `klem abrir` |
+| Cerrar | `windows\Cerrar Klem.cmd`, o `klem detener`. Guarda la memoria del modelo y suelta la tarjeta |
+| Que abra solo al iniciar sesión | `klem autoarranque on` (y `off`) |
+| Ver cómo está | `klem estado`, `klem log -f`, `klem errores` |
+| Entrar desde el celular en la misma wifi | `klem red on` y `klem reiniciar`. Muestra la dirección con su clave |
+| Respaldo diario de chats y configuración | `klem respaldar --activar` |
+| Partes opcionales (voz, ComfyUI, cálculos...) | `windows\instalar-extras.cmd` muestra la lista |
+
+Las variables (carpetas, puertos, binarios) van en `%APPDATA%\Klem\entorno`. El registro queda en `orquestador\registros\orquestador.log`.
+
+Si ya corres un `llama-server` a mano en el puerto 8080, ciérralo antes: ese es el puerto de Klem. O cambia `ORQ_PUERTO` en `entorno`.
+
+## Lo que cambia respecto de Linux
+- **Los comandos siempre preguntan.** En Linux el modelo corre comandos encerrado y sin preguntar. Windows no trae un encierro igual,
+  así que ves el comando exacto y decides, también en modo automático y en los trabajos de noche (sin respuesta en 5 minutos, no
+  corre). Editar archivos del proyecto y las cuentas simples siguen sin preguntar. Se puede soltar con
+  `"encierro": {"sinEncierro": true}` en `orquestador.json`, pero ahí un comando del modelo toca todo lo que tú puedes tocar.
+- **La terminal es PowerShell**, y el modelo lo sabe (`skills\windows-sistema.md`).
+- **La VRAM no da error cuando se llena**: el driver usa RAM y todo va mucho más lento. El optimizador lo detecta por la velocidad y
+  `klem medir` muestra cuánta RAM prestó.
+- **Qué hay en RAM se estima**: Windows no lo dice, así que Klem lee unos pedacitos al azar y mira si llegan a velocidad de RAM.
+- **Control por voz**: funciona, pero mientras Klem habla no te escucha (falta la cancelación de eco), así que no se la puede interrumpir.
+- **No están**: el instalador de FreeVideo (si ya lo tienes, pon su carpeta en `"windows": {"freevideoDir": "..."}`), SearXNG (la
+  búsqueda web usa DuckDuckGo o la API de Brave) y ClamAV (lo reemplaza Defender).
+
+## Afinar
+Lo que se midió en Linux es solo el punto de partida: Windows deja menos VRAM libre. Lo que afines aquí queda en la sección
+`"windows"` de cada modelo y no toca lo de Linux.
+```bat
+klem medir --etiqueta antes
+rem Sistema > Optimizar en la app, o cambia un ajuste
+klem medir --etiqueta despues
+```
+La segunda muestra la diferencia en carga, lectura, escritura, VRAM y RAM. Menos de 3 % es ruido. Cosas que vale la pena medir, de a una:
+- cerrar el navegador y Discord (cuánta VRAM devuelven), o conectar el monitor a otra tarjeta;
+- en el panel de NVIDIA, "Política de respaldo de sysmem de CUDA" en "Preferir no usar" para `llama-server.exe`: en vez de ponerse
+  lento sin avisar, falla, y Klem lo dice;
+- `sinMmap` sí o no en los modelos que caben enteros;
+- una exclusión de Defender para la carpeta de modelos: solo si `klem medir` muestra una carga más corta. Baja un poco la protección.
