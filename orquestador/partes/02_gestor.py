@@ -108,8 +108,9 @@ class Gestor:
             return modelos[nombre]
         if not nombre and self.modelo:
             return self.modelo
-        # nombre desconocido: se usa el modelo del rol "chat"
-        return modelos.get(cfg["roles"].get("chat", ""))
+        # nombre desconocido: el modelo del rol "chat". Si ese no esta en este PC, otro que si: antes el chat no contestaba
+        return next((modelos[x] for x in [cfg["roles"].get("chat"), *cfg["roles"].values()] if x in modelos), None) \
+            or next(iter(modelos.values()), None)
 
     def id_servidor(self) -> str:
         if not self.modelo:

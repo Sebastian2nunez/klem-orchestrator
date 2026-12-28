@@ -12,14 +12,18 @@ pidio la persona. Tres cuidados:
 
 import unicodedata  # noqa: E402
 
+# palabras enteras: "funciona" no es "funcion", ni un pan integral es una integral
 ESFUERZO_ALTO = re.compile(
-    r"(?i)```|traceback|\b(demuestr|demostra|deduc|deriva(r|cion)|integral|teorema|algoritm|complejidad|optimi[cz]|refactor|arquitectura|"
-    r"dise[nñ]a|depura|debug|bug|por que (falla|no funciona|se cae)|no compila|error(es)?\b.{0,40}\b(codigo|linea|script|compil)|"
-    r"implement|programa\b|programar?(me|lo)?\b|codigo|funcion|haz(me)? un (script|programa|juego|bot)|analiza a fondo|piensa(lo)? bien|paso a paso|estrategia|planifica|"
-    r"prove|proof|implement|fix the|why does)")
+    r"(?i)```|traceback|\b(demuestra\w*|demostrar|demostracion|deduce|deducir|derivada|integral (de|definida|indefinida|doble)|integra(r|me)|teorema|"
+    r"algoritmos?|complejidad|optimi[cz]\w+|refactor\w*|arquitectura de|disena(r|me)?|depura\w*|debug\w*|bugs?|no compila|"
+    r"por que (falla|no funciona|se cae)|errores en|error (en|de) (el |la |mi )?(codigo|linea|script|compil\w+)|implementa\w*|"
+    r"programa(me|lo|r)|haz(me)? un (script|programa|juego|bot)|(este|mi|el) codigo|(una|la|esta) funcion que|analiza a fondo|"
+    r"piensa(lo)? bien|paso a paso|estrategia|planifica\w*|prove|proof|implement|fix the|why does)\b")
+# solo pedidos que casi no se pueden responder mal: pensarlos es puro tiempo
 ESFUERZO_BAJO = re.compile(
-    r"(?i)^\W*(hola|buen[oa]s|hey|gracias|ok|dale|listo|ya|si|no|jaja|chao|adios|traduce|resume|corrige|que hora|abre|cierra|pon|sube|baja|"
-    r"apaga|prende|recuerdame|anota|repite|quien (es|fue)|que (es|significa)|cuando (es|fue)|donde (esta|queda)|cuanto (es|son)|hi|hello|thanks)\b")
+    r"(?i)^\W*(hola|buen[oa]s|hey|gracias|traduce|resume|que hora|abre|cierra|sube|baja|apaga|prende|recuerdame|anota|repite|"
+    r"quien (es|fue)|que significa|hi|hello|thanks)\b")
+CORTO = 25                                          # "dale", "si, sigue": no hay nada que pensar
 ROLES_DE_FONDO = {"arquitecto", "revisor"}          # se les pregunta cuando algo ya es dificil
 
 
@@ -28,7 +32,7 @@ def _nivel_del_texto(t: str) -> int:
     t = quitar_tildes(t.strip())
     if len(t) > 1500 or ESFUERZO_ALTO.search(t):
         return 2
-    return 0 if len(t) < 160 and (ESFUERZO_BAJO.search(t) or len(t) < 25) else 1
+    return 0 if len(t) < 160 and (ESFUERZO_BAJO.search(t) or len(t) < CORTO and not re.search(r"\d|\?", t)) else 1
 
 
 def quitar_tildes(t: str) -> str:

@@ -157,7 +157,7 @@ def revisar_configuracion() -> list:
                 out.append(f"{m.get('nombre', m['id'])}: no existe {k} {m[k]}")
     for rol, mid in leer_config()["roles"].items():
         if mid not in ids:
-            out.append(f"El rol '{rol}' apunta a '{mid}', que no esta en modelos.json")
+            out.append(f"El rol '{rol}' apunta a '{mid}', que no esta en este PC: contesta otro. Elige uno en Sistema")
     if not ffmpeg_exe():
         out.append("No encuentro ffmpeg (Medios no podra convertir ni recortar): "
                    + ("winget install Gyan.FFmpeg" if WINDOWS else "sudo apt install ffmpeg"))

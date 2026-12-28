@@ -44,7 +44,7 @@ def leer_intento(texto: str, permitidos: list[str]) -> dict[str, str]:
 
 async def _pedir_intento(ctx, mensajes: list, temperatura: float) -> str:
     cuerpo = {"model": ctx.chat.get("modelo") or "auto", "messages": mensajes, "stream": False, "temperature": temperatura,
-              "chat_template_kwargs": {"reasoning_effort": "xhigh"}}
+              "chat_template_kwargs": {"enable_thinking": True, "reasoning_effort": "xhigh"}}
     cab = {"X-Clave": str(leer_json(CONFIG, {}).get("claveRed") or "")}
     async with httpx.AsyncClient(timeout=httpx.Timeout(None, connect=10)) as cli:
         r = await cli.post(f"http://127.0.0.1:{PUERTO}/v1/chat/completions", json=cuerpo, headers=cab)

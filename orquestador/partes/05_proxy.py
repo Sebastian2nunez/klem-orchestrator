@@ -249,7 +249,7 @@ async def _proxy(request: Request, ruta: str):
         pedido = rol
     m, etiqueta = desviar_si_delicado(gestor.resolver(pedido), cuerpo, etiqueta)   # parte 27: nada delicado al sin filtros
     if m is None:
-        return JSONResponse({"error": {"message": f"No hay modelo para '{pedido}'. Revisa los roles en el panel."}}, status_code=404)
+        return JSONResponse({"error": {"message": "Klem todavia no tiene modelos. Agrega uno en Sistema, o con el instalador: --modelos CARPETA."}}, status_code=404)
     stream = bool(cuerpo.get("stream"))
     registro = {"hora": ahora(), "pide": etiqueta, "modelo": m["nombre"], "ruta": ruta,
                 "estado": "en cola", "segundos": 0}

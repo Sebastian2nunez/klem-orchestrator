@@ -12,7 +12,9 @@ def pedido(*textos, **extra):
 @pytest.mark.parametrize("texto,nivel", [
     ("hola", 0), ("¿Qué hora es?", 0), ("traduce al ingles: buenos dias", 0),
     ("Cuéntame qué diferencias hay entre un departamento y una casa para vivir solo", 1),
-    ("arregla este bug: la función devuelve None", 2), ("¿Por qué no compila?", 2), ("x" * 2000, 2)])
+    ("¿Cómo funciona una aspiradora robot?", 1), ("dame una receta de pan integral", 1), ("si tengo 3 cajas de 12, ¿cuántas son?", 1),
+    ("¿17*23?", 1), ("dale, sigue", 0), ("recomiéndame un programa de televisión para la noche", 1),
+    ("escribe una función que ordene una lista", 2), ("arregla este bug: la función devuelve None", 2), ("¿Por qué no compila?", 2), ("x" * 2000, 2)])
 def test_nivel(orq, texto, nivel):
     assert orq["nivel_esfuerzo"](pedido(texto)) == nivel
 

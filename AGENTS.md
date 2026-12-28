@@ -1,6 +1,7 @@
 # AGENTS.md — guía para IAs que trabajen en Klem Orchestrator
 
-Lee esto antes de tocar código. El estado del día a día (qué funciona, qué falta, mediciones) está en **ESTADO.md**.
+Lee esto antes de tocar código. El estado del día a día (qué funciona, qué falta, mediciones) está en **ESTADO.md**
+(es personal y no va en el repositorio: si no existe, créalo).
 
 ## Qué es
 Un "eco de IA local" para un PC con una RTX 5060 de 8 GB, en **Windows 11** y en **Linux** (Pop!_OS;

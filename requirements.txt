@@ -1,14 +1,15 @@
-# Orquestador Klem Orchestrator. Instalar en un venv:  python -m pip install -r requirements.txt  (lo hace linux/instalar.sh)
-fastapi>=0.110
-uvicorn>=0.29
-httpx>=0.27
-pillow>=10.0          # tamano de imagenes (video H3, galeria, ComfyUI)
-numpy>=1.26           # medios (audio)
+# Orquestador Klem Orchestrator. Instalar en un venv:  python -m pip install -r requirements.txt  (lo hacen los instaladores).
+# Con tope: una version mayor nueva puede romper la instalacion. yt-dlp sin tope a proposito: vieja, deja de bajar
+fastapi>=0.110,<1
+uvicorn>=0.29,<1
+httpx>=0.27,<1
+pillow>=10.0,<14       # tamano de imagenes (video H3, galeria, ComfyUI)
+numpy>=1.26,<3           # medios (audio)
 yt-dlp>=2025.1      # medios: bajar videos de YouTube y otros sitios para transcribirlos
 nvidia-ml-py>=12.0    # VRAM sin lanzar nvidia-smi (opcional: si falta, usa nvidia-smi)
 
 # Terminal: comando "klem" y pantalla "klem tui"
-textual>=0.60
+textual>=0.60,<9
 
 # Pruebas
-pytest>=8.0
+pytest>=8.0,<10

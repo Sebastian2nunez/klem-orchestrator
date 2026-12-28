@@ -302,7 +302,7 @@ async def _un_turno(gen: Generacion, chat: dict, mensajes: list, herramientas: l
     if herramientas:
         cuerpo["tools"] = herramientas
     if chat.get("aFondo") or not chat.get("pensar", True):       # si no, lo decide aplicar_esfuerzo (parte 39)
-        cuerpo["chat_template_kwargs"] = {"reasoning_effort": "xhigh"} if chat.get("pensar", True) else {"enable_thinking": False, "reasoning_effort": "low"}
+        cuerpo["chat_template_kwargs"] = {"enable_thinking": True, "reasoning_effort": "xhigh"} if chat.get("pensar", True) else {"enable_thinking": False, "reasoning_effort": "low"}
     texto, razon, acu, stats = [], [], {}, {}
     gen.parcial = texto
     url = f"http://127.0.0.1:{PUERTO}/v1/chat/completions"

@@ -100,7 +100,7 @@
     $("ch-pensar").classList.toggle("fantasma", !c.pensar);
     $("ch-pensar").style.boxShadow = c.aFondo ? "0 0 0 2px currentColor" : "";
     $("ch-pensar").title = c.aFondo ? "Piensa a fondo siempre (toca para responder directo)"
-      : c.pensar ? "Piensa segun lo dificil que sea (toca para pensar a fondo siempre)" : "Responde directo (toca para que piense segun la tarea)";
+      : c.pensar ? "Piensa según lo difícil que sea (toca para pensar a fondo siempre)" : "Responde directo (toca para que piense según la tarea)";
     $("ch-auto").classList.toggle("prim", !!c.auto);
     $("ch-auto").classList.toggle("fantasma", !c.auto);
     $("ch-auto").title = c.auto
@@ -132,7 +132,10 @@
     if ("titulo" in datos || "archivado" in datos) cargarLista();
   }
   $("ch-modelo").addEventListener("change", () => cambiar({ modelo: $("ch-modelo").value }));
-  $("ch-pensar").addEventListener("click", () => cambiar(E.chat.aFondo ? { pensar: false } : { pensar: true, aFondo: !!E.chat.pensar }));
+  $("ch-pensar").addEventListener("click", async () => {
+    await cambiar(E.chat.aFondo ? { pensar: false } : { pensar: true, aFondo: !!E.chat.pensar });
+    aviso(E.chat.aFondo ? "Piensa a fondo siempre" : E.chat.pensar ? "Piensa según la tarea" : "Responde directo, sin pensar");
+  });
   $("ch-auto").addEventListener("click", () => {
     const auto = !E.chat.auto;
     E.chat.auto = auto; pintarCabecera();                // al tiro, como las herramientas
