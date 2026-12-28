@@ -3,6 +3,7 @@
   klem strata detectar                busca Strata en este PC. No cambia nada
   klem strata adoptar [CONFIG.json]   agrega a Klem el modelo que tengas abierto en Strata ahora (o el de esa configuracion)
   klem strata afinar [--modelo ID]    prueba cuanta VRAM dejar libre, el borrador MTP y el contexto; guarda solo lo que gana
+  klem strata comparar [CATEGORIA]    a ciegas contra tu Tiel-Coder y tu Bonsai: programar, planear y no inventar. No cambia roles
   klem strata principal [ID]          lo pone en todos los roles menos el revisor, que sigue siendo otro modelo
   klem strata volver                  deja los roles como estaban antes de "principal"
 
@@ -14,6 +15,7 @@ import argparse
 import csv
 import json
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -149,6 +151,31 @@ def volver() -> int:
     return 0
 
 
+# ---------------------------------------------------------------- comparar a ciegas
+def comparar(mid: str, categoria: str) -> int:
+    """El mas nuevo de cada familia que este en este PC, mas los que tenian los roles antes: contra eso hay que ganar."""
+    m = el_de_strata(mid)
+    cfg = c.leer_json(c.ORQ_CFG, {})
+    ids = [x["id"] for x in c.leer_modelos()["modelos"] if x["id"] != m["id"] and esta(x["id"])]
+    antes = [x for x in dict.fromkeys((cfg.get("rolesAntes") or cfg.get("roles") or {}).values()) if x in ids]
+    rivales = []
+    for familia in ("tiel", "bonsai"):
+        if not any(familia in x.lower() for x in antes):
+            rivales += [x for x in ids if familia in x.lower()][:1]
+    rivales = [x for x in antes if "tiel" in x.lower() or "bonsai" in x.lower()][:3] + rivales
+    if not rivales:
+        c.fin("No encuentro Tiel-Coder ni Bonsai en este PC. Agregalos (Sistema > Modelos, o windows\\instalar.cmd --modelos CARPETA) y repite.")
+    cats = [categoria] if categoria else ["programador-dificil", "arquitecto", "no-inventa"]
+    c.say(f"{m['nombre']} contra {', '.join(rivales)} en: {', '.join(cats)}. Puede tomar un par de horas; no uses la tarjeta.", "cian")
+    for cat in cats:
+        orden = [sys.executable, "-X", "utf8", str(c.KLEM / "motor" / "comparar.py"), "--categoria", cat, "--modelos", ",".join([m["id"], *rivales])]
+        if subprocess.call([*orden, "--auto"]):
+            c.say(f"No se pudo terminar {cat}", "amarillo")
+    c.say("\nLee pruebas/CATEGORIA/respuestas-ciegas.md, decide, y recien despues abre clave.txt.", "verde")
+    c.say("Si gana:  klem strata principal    ·    si no, no hagas nada: los roles no cambiaron")
+    return 0
+
+
 # ---------------------------------------------------------------- afinar
 class Afinador:
     """Una cosa a la vez, partiendo de lo que Strata eligio. Se queda con un cambio solo si escribe >3 % mas rapido y nunca deja
@@ -281,7 +308,7 @@ class Afinador:
 
 def main() -> int:
     p = argparse.ArgumentParser(prog="klem strata", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("accion", choices=["detectar", "adoptar", "afinar", "principal", "volver"], nargs="?", default="detectar")
+    p.add_argument("accion", choices=["detectar", "adoptar", "afinar", "comparar", "principal", "volver"], nargs="?", default="detectar")
     p.add_argument("cual", nargs="?", default="")
     p.add_argument("--modelo", default="")
     p.add_argument("--ctx", type=int, default=0)
@@ -293,6 +320,8 @@ def main() -> int:
         return 0
     if a.accion == "adoptar":
         return adoptar(a.cual)
+    if a.accion == "comparar":
+        return comparar(a.modelo, a.cual)
     if a.accion == "principal":
         return principal(a.cual or a.modelo)
     if a.accion == "volver":

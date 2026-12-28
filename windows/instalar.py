@@ -193,6 +193,9 @@ def revisar() -> None:
         amarillo("  Falta llama-server. Dos caminos:\n"
                  "    windows\\instalar-extras.cmd llama     baja el oficial con CUDA (rapido; no lee los Bonsai PTQ1_0)\n"
                  "    windows\\compilar-llama.cmd            lo compila en este PC (tambien el fork que lee los Bonsai)")
+    import strata
+    if strata.configuraciones():
+        verde("  Encontre Strata: abre tu modelo ahi y, con el andando,  klem strata adoptar  lo agrega a Klem")
     if not p.buscar_programa("ffmpeg"):
         amarillo("  Falta ffmpeg (audio y video):  winget install Gyan.FFmpeg")
     if not leer(KLEM / "modelos.json")["modelos"] and not (leer(KLEM / "orquestador" / "orquestador.json").get("windows") or {}).get("carpetaModelos"):

@@ -41,6 +41,26 @@ Si ya corres un `llama-server` a mano en el puerto 8080, ciérralo antes: ese es
 - **No están**: el instalador de FreeVideo (si ya lo tienes, pon su carpeta en `"windows": {"freevideoDir": "..."}`), SearXNG (la
   búsqueda web usa DuckDuckGo o la API de Brave) y ClamAV (lo reemplaza Defender).
 
+## Tu Qwen4 de Strata como modelo principal
+Klem no vuelve a bajar nada: usa el Strata y el archivo que ya tienes.
+```bat
+rem 1. Abre Qwen4 en Strata como siempre y, con el modelo andando:
+klem strata adoptar
+rem 2. Cierra Strata (los dos no caben en la tarjeta) y prueba:
+klem iniciar
+klem cargar strata
+rem 3. Afinar: VRAM libre, MTP y contexto, de a uno. Unas 8 cargas
+klem strata afinar
+rem 4. A ciegas contra tu Tiel-Coder y tu Bonsai
+klem strata comparar
+rem 5. Solo si gana. "klem strata volver" lo deshace
+klem strata principal
+```
+- Si un modelo de los roles no está en este PC, `adoptar` pone a Qwen4 en ese lugar para que Klem arranque; `volver` también lo deshace.
+- El revisor sigue siendo otro modelo: una segunda opinión sirve más si no es del mismo.
+- Si actualizas Strata, repite el paso 1.
+- `klem cargar` acepta parte del nombre. `klem strata detectar` muestra lo que encuentra, sin cambiar nada.
+
 ## Afinar
 Lo que se midió en Linux es solo el punto de partida: Windows deja menos VRAM libre. Lo que afines aquí queda en la sección
 `"windows"` de cada modelo y no toca lo de Linux.
