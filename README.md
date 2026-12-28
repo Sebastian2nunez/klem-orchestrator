@@ -1,6 +1,6 @@
 # Klem Orchestrator
 
-Plataforma de IA local para un PC con **una sola GPU de 8 GB** (RTX 5060) en **Linux**. Un orquestador expone una
+Plataforma de IA local para un PC con **una sola GPU de 8 GB** (RTX 5060), en **Windows** y **Linux**. Un orquestador expone una
 API compatible con OpenAI y carga, en cada pedido, el modelo de [llama.cpp](https://github.com/ggml-org/llama.cpp)
 que corresponde según la tarea (roles: arquitecto, constructor, revisor, investigador, chat). Suma chat propio con
 herramientas, generación de imágenes con ComfyUI, voz, transcripción, una app web instalable en el celular y el
@@ -9,6 +9,22 @@ comando `klem` para la terminal.
 > Proyecto personal (2026). El código se escribió con asistentes de IA bajo mi dirección. Las decisiones son mías:
 > qué modelos y cuantizaciones usar para que quepan en 8 GB de VRAM, las instrucciones de cada rol, la comparación de
 > modelos con pruebas a ciegas y la optimización de parámetros de llama.cpp.
+
+## Lo medido
+En 8 GB no caben varios modelos a la vez, así que se turnan en la tarjeta y se quedan en la RAM los que quepan, para no
+releerlos del disco. Qué modelo hace cada tarea se decide con pruebas a ciegas, no con la fama del modelo:
+
+| Modelo | Programación difícil (4 tareas) | No inventar datos (15 preguntas) | Velocidad al escribir |
+|---|---|---|---|
+| Tiel-Coder 35B-A3B Q4 | 50 de 50 comprobaciones | 29 de 30 | 42 a 46 t/s |
+| Tiel-Coder 35B-A3B Q5 | 36 de 36 en 3 tareas (la otra dio error) | sin medir | 41 t/s |
+| Bonsai 2 27B (variante abliterated) | sin medir | 30 de 30 | 53 a 57 t/s |
+| Swift Bonsai 2 27B | sin medir | 28 de 30 | 56 a 57 t/s |
+| Phi-3.5 mini | 14 de 50 | sin medir | 117 a 121 t/s |
+
+El más rápido, por lejos, fue el peor programando. Es una corrida por modelo, en Linux, con una RTX 5060 de 8 GB, entre
+octubre y noviembre de 2026: sirve para elegir en este PC, no como ranking. Preguntas, respuestas y tiempos en
+[pruebas/](pruebas/). Para repetirlo en el tuyo: `klem medir` y `motor/comparar.py`.
 
 ## Qué hace
 - **Un solo endpoint** (`http://localhost:8080/v1`) para la app propia, Cline, SillyTavern, Open WebUI o cualquier
@@ -39,7 +55,15 @@ orquestador (FastAPI) ── cola de pedidos ── elige rol/modelo ── guar
 ```
 Guía técnica detallada de cada carpeta: [AGENTS.md](AGENTS.md).
 
-## Instalar
+## Instalar en Windows
+Windows 11 (el 10 debería servir, sin probar), sin WSL ni Docker. Con doble clic o en una terminal, desde la carpeta del proyecto:
+```bat
+windows\instalar.cmd
+```
+Arma el entorno, busca tus modelos y tu `llama-server`, y deja el comando `klem`. Después, `windows\Abrir Klem.cmd`. La guía
+completa, con lo que cambia respecto de Linux, está en [windows/LEEME.md](windows/LEEME.md).
+
+## Instalar en Linux
 1. Copia `modelos.ejemplo.json` → `modelos.json`, `programador.ejemplo.json` → `programador.json` y
    `orquestador/orquestador.ejemplo.json` → `orquestador/orquestador.json`, y ajusta las rutas de tus modelos.
 2. Instala y arranca:
@@ -61,6 +85,7 @@ Desde la app (Sistema → Optimizar / Comparar) o a mano:
 python motor/optimizar.py --modelo <id> [--ctx 32768] [--kv q8_0]   # reparto tarjeta/RAM, lote, hilos
 python motor/laboratorio.py --modelo <id> --aplicar                  # ngram, sin mmap, checkpoints
 python motor/comparar.py --categoria programador --modelos id1,id2   # comparador ciego (pruebas/)
+klem medir --etiqueta antes                                          # carga, lectura, escritura, VRAM y RAM: antes y después
 python motor/medir-oc.py --etiqueta oc                               # velocidad y relojes de la tarjeta
 python motor/probar-orquestador.py                                   # chequeo rápido de las rutas
 ```
@@ -72,14 +97,26 @@ klem cargar constructor            # rol, id o parte del nombre
 cat error.log | klem ask "¿qué pasa?"
 klem chat -u                       # sigue tu último chat (el mismo historial de la app)
 klem tui                           # pantalla completa con chat, sistema en vivo y aprobaciones
-eval "$(klem shell bash)"          # en ~/.bashrc: Ctrl+G convierte lo que escribiste en un comando
+klem iniciar | detener | autoarranque on
+klem red on                        # deja entrar al celular por wifi, con clave
+eval "$(klem shell bash)"          # en ~/.bashrc: Ctrl+G convierte lo que escribiste en un comando (también powershell)
 ```
 
 ## Seguridad
-- Rechaza pedidos que cambian algo si vienen de otra página web (CSRF) y nombres de host desconocidos (DNS rebinding).
-  Solo confía en tu dirección de Tailscale (`urlPublica` u `hostsPermitidos` en `orquestador.json`).
-- Con `"accesoRed": true` (celular por wifi) pon `"claveRed": "algo-largo"` y abre una vez `http://IP:8080/app?clave=algo-largo`.
-- Las herramientas nunca borran archivos; los comandos que no son de solo lectura piden permiso (app, TUI o celular).
+- **Red**: parte cerrado, solo se entra desde el mismo PC. `klem red on` lo abre a la wifi, siempre con una clave (si no hay, la
+  crea). ComfyUI no tiene clave y se queda en el PC. Desde fuera de la casa, Tailscale.
+- **Otras páginas web**: rechaza pedidos que cambian algo si vienen de otro sitio (CSRF) y nombres de host desconocidos (DNS
+  rebinding). Solo confía en tu dirección de Tailscale (`urlPublica` u `hostsPermitidos` en `orquestador.json`).
+- **Comandos en Linux**: los chats parten en modo automático, o sea que el modelo corre comandos sin preguntar, pero encerrados
+  (bubblewrap y Landlock): solo escriben en el proyecto, `/tmp`, Descargas y las carpetas de configuración del usuario, no llegan al orquestador ni a
+  sus servicios, y no ven `~/.ssh` ni los perfiles del navegador. `sudo`, instalar en el sistema, `git push` y parecidos preguntan
+  siempre. Con `"chatAutomatico": false` pregunta por todo lo que no sea de solo lectura.
+- **Comandos en Windows**: no hay un encierro equivalente, así que **todos** los comandos muestran el texto exacto y esperan tu sí.
+- **Lo que el encierro no cubre**: un comando encerrado tiene internet y puede leer el resto de tu carpeta personal. Sin `bwrap` o
+  con un kernel sin Landlock protege menos.
+- **Borrar**: las herramientas de archivos no tienen cómo borrar, y un filtro frena los comandos de borrado comunes. Es un filtro por
+  palabras: evita accidentes, no detiene a alguien que quiera esquivarlo.
 
 ## Pruebas
-`.venv/bin/python -m pytest -q tests` y `node tests/markdown.test.js` (también corren en GitHub Actions). No cargan modelos.
+`.venv/bin/python -m pytest -q tests` y `node tests/markdown.test.js`. No cargan modelos. GitHub Actions las corre en Linux y en
+Windows; en Windows además instala, abre y cierra Klem.
