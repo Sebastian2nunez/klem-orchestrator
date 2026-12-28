@@ -482,7 +482,6 @@ async def _comando(ctx: ContextoChat, a: dict) -> str:
         return ("No lo corri: nohup/setsid/disown dejan un servidor vivo y el comando se queda esperando hasta cortarse "
                 "por tiempo (10 min). Para VER la app: mirar_web con 'servidor' (la levanta, captura y la cierra). Para "
                 "probar su API: en UN comando, `servidor & PID=$!; sleep 3; curl ...; kill $PID` (sin nohup/setsid/disown).")
-    sin_encierro = hc_exige_permiso()                    # Windows: no hay con que encerrarlo, pregunta siempre
     try:
         cwd = esp.ruta(carpeta)
     except ValueError as e:
@@ -491,7 +490,7 @@ async def _comando(ctx: ContextoChat, a: dict) -> str:
         return await _con_clave(ctx, comando, cwd)
     siempre = esp.pide_permiso_siempre(comando, ctx.automatico() and esp.senales_encerradas())
     aprobado = False                     # una persona aprobo ESTE comando: corre sin encierro (encierro.py)
-    if siempre or sin_encierro or a.get("pedir_permiso") is True or (
+    if siempre or hc_exige_permiso() or a.get("pedir_permiso") is True or (
             not esp.comando_seguro(comando) and not esp.carpeta_libre(cwd) and not ctx.automatico()):
         titulo = "Ejecutar comando (cambia el sistema)" if siempre else "Ejecutar comando"
         if not await ctx.pedir_permiso(titulo, f"Carpeta: {cwd}\n\n{comando}"):

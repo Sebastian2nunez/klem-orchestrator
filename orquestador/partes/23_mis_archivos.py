@@ -46,6 +46,11 @@ def _bajo_home(c: Path, raices: list[Path]) -> tuple[str, ...]:
     return c.parts
 
 
+def _corta(p: Path) -> str:
+    """Relativa a la carpeta del usuario, con / (o entera, si esa carpeta personal vive en otro disco)."""
+    return p.relative_to(Path.home()).as_posix() if Path.home() in p.parents else p.as_posix()
+
+
 def _mi_ruta(ruta: str) -> Path:
     """Ruta dentro de una carpeta personal (los enlaces se resuelven antes de mirar: no se sale por un symlink)."""
     raices = carpetas_personales()
@@ -94,7 +99,7 @@ def buscar_mis_archivos(nombre: str = "") -> str:
         todos.sort(reverse=True)
         aviso, vistos = f"Ninguno se llama como '{nombre}'. Estos son los mas recientes (mira si es alguno):\n", todos[:15]
     vistos.sort(reverse=True)
-    lineas = [f"{p.relative_to(Path.home())}  ({_tamano(t)}, {time.strftime('%d-%m-%Y %H:%M', time.localtime(m))})"
+    lineas = [f"{_corta(p)}  ({_tamano(t)}, {time.strftime('%d-%m-%Y %H:%M', time.localtime(m))})"
               for m, t, p in vistos[:30]]
     extra = f"\n(y {len(vistos) - 30} mas: afina el nombre)" if len(vistos) > 30 else ""
     return aviso + "Rutas relativas a la carpeta del usuario, mas recientes primero:\n" + "\n".join(lineas) + extra
@@ -186,10 +191,10 @@ def leer_mi_archivo(ruta: str, dentro: str = "") -> str:
     import zipfile
     p = _mi_ruta(ruta)
     if p.is_dir():
-        return buscar_mis_archivos(str(p.relative_to(Path.home())))
+        return buscar_mis_archivos(_corta(p))
     if p.stat().st_size > 200 * 2**20:
         return f"{p.name} pesa {_tamano(p.stat().st_size)}: es demasiado grande para leerlo."
-    rel = p.relative_to(Path.home())
+    rel = _corta(p)
     if p.suffix.lower() == ".zip":
         with zipfile.ZipFile(p) as z:
             miembros = [i for i in z.infolist() if not i.is_dir() and not Path(i.filename).name.startswith(".")]

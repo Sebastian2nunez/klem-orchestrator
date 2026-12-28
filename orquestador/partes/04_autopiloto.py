@@ -15,7 +15,10 @@ HORAS_APROBADO = 12
 
 def hc_exige_permiso() -> bool:
     """True en Windows: no hay encierro, asi que todo comando pregunta (herramientas_codigo.exige_permiso)."""
-    return _hc().exige_permiso()
+    import herramientas_codigo as hc             # sin _hc(): recargar aqui le cambiaria el modulo a quien ya lo esta usando
+    if hc.config_encierro is None:
+        hc.config_encierro = config_encierro
+    return hc.exige_permiso()
 
 
 def aprobacion_de_comando(comando: str, carpeta: str) -> bool:

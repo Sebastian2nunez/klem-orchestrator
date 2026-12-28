@@ -53,7 +53,7 @@ PEDIR_SIEMPRE = re.compile(
 if WINDOWS:
     # Los mismos filtros para PowerShell y cmd. "del" y "ri" solo al comienzo de un comando: "la carpeta del juego" no borra.
     BORRAR = re.compile(
-        r"(?i)((^|[;|&({\n])\s*(rm|rmdir|rd|del|erase|ri|clc|unlink)(?=[\s;|&)}/]|$)"
+        r"(?i)((^|[;|&({\n])\s*(rm|rmdir|rd|del|erase|ri|clc|unlink|shred)(?=[\s;|&)}/]|$)"
         r"|\b(remove-item|clear-content|clear-recyclebin|remove-itemproperty|format-volume|clear-disk|remove-partition)\b"
         r"|\bcmd(\.exe)?\s+/c\s+[\"']?\s*(del|erase|rd|rmdir|format)\b|\.delete\(|\[io\.(file|directory)\]::delete"
         r"|\brobocopy\b[^\n]*\s/(mir|purge)\b|(^|[\s;|&(])(" + _GIT_PIERDE + r")(?=[\s;|&)]|$))")
@@ -1020,7 +1020,7 @@ class Espacio:
         texto = _leer_texto(self.archivo_skill(elegido))
         carpeta = SKILLS / elegido
         if carpeta.is_dir():                     # formato estandar: puede traer references/ y scripts/ al lado
-            extra = sorted(str(f.relative_to(carpeta)) for f in carpeta.rglob("*") if f.is_file() and f.name != "SKILL.md")
+            extra = sorted(f.relative_to(carpeta).as_posix() for f in carpeta.rglob("*") if f.is_file() and f.name != "SKILL.md")
             if extra:
                 texto += f"\n\n[Archivos de esta skill en {carpeta} (leelos con leer_archivo si los nombra): {', '.join(extra[:30])}]"
         return self.corta(texto)
