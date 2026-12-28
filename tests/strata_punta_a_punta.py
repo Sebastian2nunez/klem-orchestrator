@@ -1,0 +1,67 @@
+"""Klem con un Strata de mentira, de punta a punta (lo corre GitHub en Linux y Windows): lo encuentra abierto, lo adopta, lo pone de
+principal, contesta por el, lo afina midiendo y deja todo como estaba. No es de pytest: usa el orquestador de verdad."""
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import httpx
+
+RAIZ = Path(__file__).resolve().parent.parent
+FALSO = RAIZ / "tests" / "strata_falso"
+KLEM = [sys.executable, "-X", "utf8", str(RAIZ / "terminal" / "klem.py")]
+
+
+def klem(*args, limite=400) -> str:
+    r = subprocess.run([*KLEM, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=limite)
+    print(f"$ klem {' '.join(args)}\n{r.stdout}{r.stderr}", flush=True)
+    assert r.returncode == 0, args
+    return r.stdout
+
+
+carpeta = Path(sys.argv[1])
+carpeta.mkdir(parents=True)
+cfg = carpeta / "strata-qwen4.json"
+cfg.write_text(json.dumps({"exe": "strata", "args": ["--model", "Qwen4-35B-A3B-IQ3_XXS.gguf", "--max-context", "32768", "--kv", "int8",
+                                                       "--vram-reserve-mib", "1536", "--mtp", "mtp.gguf", "--spec", "2"]}), encoding="utf-8")
+for f in ("modelos.json", "orquestador/orquestador.json"):
+    if not (RAIZ / f).exists():
+        shutil.copy(RAIZ / f.replace(".json", ".ejemplo.json"), RAIZ / f)
+abierto = subprocess.Popen([sys.executable, str(FALSO / "serve" / "server.py"), "--engine", "strata", "--config", str(cfg), "--port", "8077"])
+time.sleep(2)
+roles = lambda: json.loads((RAIZ / "orquestador" / "orquestador.json").read_text(encoding="utf-8"))["roles"]
+antes = roles()
+try:
+    klem("strata", "adoptar")
+finally:
+    abierto.kill()
+    abierto.wait()
+mid = "strata-qwen4-35b-a3b-iq3-xxs"
+modelos = json.loads((RAIZ / "modelos.json").read_text(encoding="utf-8"))["modelos"]
+assert any(m["id"] == mid and m["servidor"].endswith("server.py") for m in modelos), [m["id"] for m in modelos]
+klem("strata", "principal")
+assert roles()["chat"] == mid
+if "--sin-servidor" not in sys.argv:
+    klem("iniciar")
+    try:
+        with httpx.Client(base_url="http://127.0.0.1:8080", timeout=120) as cli:
+            def preguntar(texto, **extra):
+                r = cli.post("/v1/chat/completions", json={"model": "chat", "messages": [{"role": "user", "content": texto}], **extra})
+                assert r.status_code == 200, r.text
+                return r.json()["choices"][0]["message"]["content"]
+            salidas = [preguntar("hola"), preguntar("Demuestra que la raiz de 2 es irracional y programa un algoritmo que la aproxime."),
+                       preguntar("hola", reasoning_effort="medium")]
+        print(salidas)
+        assert all(s.startswith("esfuerzo=") for s in salidas)
+    finally:
+        klem("detener")
+salida = klem("strata", "afinar", "--auto")
+guardado = next(m for m in json.loads((RAIZ / "modelos.json").read_text(encoding="utf-8"))["modelos"] if m["id"] == mid)
+guardado = {**guardado, **(guardado.get("windows") or {})}
+assert guardado["strataArgs"] == {"--vram-reserve-mib": 512}, guardado
+assert guardado["ctxMax"] == 65536, guardado
+klem("strata", "volver")
+assert roles() == antes
+print("Strata de punta a punta: bien")

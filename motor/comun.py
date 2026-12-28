@@ -16,6 +16,7 @@ import httpx
 KLEM = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KLEM / "orquestador"))
 import plataforma  # noqa: E402  (lo que cambia entre Linux y Windows)
+import strata  # noqa: E402
 from plataforma import DISCOS, WINDOWS, ruta_os  # noqa: E402,F401
 MODFILE = KLEM / "modelos.json"
 ORQ_CFG = KLEM / "orquestador" / "orquestador.json"
@@ -199,13 +200,21 @@ class Servidor:
         fin_t = time.time() + self.limite
         while time.time() < fin_t and self.proc.poll() is None:
             try:
-                if httpx.get(f"{self.url}/health", timeout=3).status_code == 200:
+                r = httpx.get(f"{self.url}/health", timeout=3)
+                if r.status_code == 200 and strata.listo(r):
                     time.sleep(2)
                     return True
             except Exception:
                 pass
             time.sleep(2)
         return False
+
+    def nombre_modelo(self) -> str:
+        """El nombre con que el servidor conoce al modelo (Strata lo exige en cada pedido)."""
+        try:
+            return str(httpx.get(f"{self.url}/v1/models", timeout=5).json()["data"][0]["id"])
+        except Exception:
+            return ""
 
     def texto_log(self) -> str:
         try:

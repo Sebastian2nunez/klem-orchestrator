@@ -148,6 +148,7 @@ def revisar_configuracion() -> list:
         out.append(f"Hay modelos con binarioRapido pero no existe {LLAMA_RAPIDO} (usaran el normal)")
     for m in modelos:
         if m.get("motor") == "strata":
+            out += [f"{m.get('nombre', m['id'])}: {x}" for x in [strata.problema(m)] if x]
             continue
         if not Path(ruta_os(m.get("archivo", ""))).exists():
             out.append(f"{m.get('nombre', m['id'])}: no existe el archivo {m.get('archivo')}")

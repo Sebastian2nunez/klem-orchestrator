@@ -239,7 +239,7 @@ class Autopiloto:
                 est.update(activo=False, mensaje="El plan no esta aprobado por el usuario.")
                 return
             m = gestor.resolver(rol)
-            if m is None or m.get("motor") == "strata":
+            if m is None or not usa_herramientas(m):
                 est.update(activo=False, mensaje=f"El rol '{rol}' no tiene un modelo que pueda usar herramientas.")
                 return
             est["proyecto"] = str(base)
@@ -277,7 +277,7 @@ class Autopiloto:
                 mt = m
                 if tarea.get("rol") and tarea["rol"] != rol:
                     otro = gestor.resolver(tarea["rol"])
-                    if otro is not None and otro.get("motor") != "strata":
+                    if otro is not None and usa_herramientas(otro):
                         mt = otro
                 gestor.evento(f"Autopiloto: tarea {tarea['id']}/{len(tareas)} ({mt['nombre']}): {tarea['titulo'][:90]}")
                 ok, nota = await self._hacer_tarea(mt, esp, base, plan, tarea, pasos)

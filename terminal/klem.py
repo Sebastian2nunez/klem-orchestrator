@@ -16,6 +16,8 @@
   klem red on|off|clave          dejar entrar al celular u otro PC de la wifi (siempre con clave)
   klem respaldar [--activar]     respaldo de chats, memoria y configuraciones (--activar: todos los dias)
   klem medir --etiqueta antes    velocidad, carga y memoria; otra vez con otra etiqueta y muestra la diferencia
+  klem strata adoptar | afinar   usar aqui el modelo que tienes en Strata, y afinarlo midiendo
+  klem comparar --modelos a,b    comparar modelos a ciegas
   klem shell bash|zsh|powershell integracion: Ctrl+G convierte lo que escribiste en un comando
 
 Variables: KLEM_URL (otro PC), KLEM_CLAVE (si el orquestador pide clave), NO_COLOR."""
@@ -631,6 +633,9 @@ def cmd_shell(cli: Cliente, a) -> int:
 
 
 # ---------------------------------------------------------------- main
+GUIONES = {"medir": "medir.py", "strata": "strata_klem.py", "comparar": "comparar.py", "optimizar": "optimizar.py"}
+
+
 def armar_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="klem", description="Klem Orchestrator desde la terminal",
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n")[1])
@@ -707,6 +712,9 @@ def armar_parser() -> argparse.ArgumentParser:
     s.add_argument("--activar", action="store_true", help="ademas, uno automatico cada dia")
     s.set_defaults(fn=cmd_respaldar)
     s = sub.add_parser("medir", help="velocidad, carga y memoria de un modelo, para comparar antes y despues")
+    sub.add_parser("strata", help="usar en Klem el modelo que tienes en Strata: detectar, adoptar, afinar, principal, volver")
+    sub.add_parser("comparar", help="comparar modelos a ciegas con las preguntas de pruebas/")
+    sub.add_parser("optimizar", help="afinar un modelo de llama.cpp midiendo")
     s = sub.add_parser("shell", help="integracion con bash/zsh/powershell")
     s.add_argument("shell", choices=["bash", "zsh", "powershell"], nargs="?", default="powershell" if WINDOWS else Path(os.environ.get("SHELL", "bash")).name
                    if Path(os.environ.get("SHELL", "bash")).name in ("bash", "zsh") else "bash")
@@ -716,8 +724,8 @@ def armar_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    if argv[:1] == ["medir"]:                    # sus opciones las lee motor/medir.py
-        return subprocess.call([sys.executable, "-X", "utf8", str(KLEM / "motor" / "medir.py"), *argv[1:]])
+    if argv[:1] and argv[0] in GUIONES:          # sus opciones las lee el guion
+        return subprocess.call([sys.executable, "-X", "utf8", str(KLEM / "motor" / GUIONES[argv[0]]), *argv[1:]])
     p = armar_parser()
     a = p.parse_args(argv)
     if not getattr(a, "fn", None):

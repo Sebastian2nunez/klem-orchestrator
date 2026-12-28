@@ -318,8 +318,9 @@ function pintarModelos() {
         ${m.piensa ? `<div class="campo"><label>Tope de pensamiento</label>
           <select onchange="cambiar('${m.id}','topePensar',+this.value)">
             ${[[1500,"1500"],[3000,"3000"],[5000,"5000"],[8000,"8000"],[-1,"sin tope"]].map(([v,t]) => `<option value="${v}" ${a.topePensar === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>` : ""}
-        ${m.piensa && m.motor !== "strata" ? `<div class="campo"><label>Esfuerzo</label>
+        ${m.piensa && (m.motor !== "strata" || m.adoptado) ? `<div class="campo"><label>Esfuerzo</label>
           <select onchange="cambiar('${m.id}','esfuerzo',this.value)">
+            <option value="auto" ${a.esfuerzo === "auto" ? "selected" : ""}>según la tarea</option>
             <option value="xhigh" ${a.esfuerzo === "xhigh" ? "selected" : ""}>xhigh</option>
             <option value="medium" ${a.esfuerzo === "medium" ? "selected" : ""}>medium</option>
             <option value="ninguno" ${a.esfuerzo === "ninguno" ? "selected" : ""}>sin pensar</option></select></div>` : ""}
@@ -331,7 +332,7 @@ function pintarModelos() {
       ${a.vision && m.tieneVision ? '<div class="aviso">La visión ocupa ~0,6 GB: si no cabe, baja el contexto.</div>' : ""}
       <div class="pie">
         <button class="prim chico" onclick="accion('/api/cargar', {modelo:'${m.id}'}, 'Cargando ${esc(m.nombre)}')">Cargar ahora</button>
-        ${m.motor !== "strata" ? `<button class="chico" onclick="optimizar('${m.id}')">Optimizar</button>` : ""}
+        ${m.motor !== "strata" || m.adoptado ? `<button class="chico" onclick="optimizar('${m.id}')">Optimizar</button>` : ""}
       </div>
     </div>`;
   }).join("");

@@ -294,9 +294,9 @@ async def api_config():
     modelos = []
     for m in leer_modelos():
         modelos.append({
-            "id": m["id"], "nombre": m.get("nombre", m["id"]), "motor": m.get("motor", "llama"),
+            "id": m["id"], "nombre": m.get("nombre", m["id"]), "motor": m.get("motor", "llama"), "adoptado": bool(m.get("servidor")),
             "piensa": bool(m.get("piensa")), "moe": bool(m.get("cpuMoe")),
-            "tieneVision": bool(m.get("mmproj")), "tieneMtp": bool(m.get("mtp")) or "mtp" in Path(str(m.get("archivo", ""))).name.lower(),
+            "tieneVision": bool(m.get("mmproj")), "tieneMtp": bool(m.get("mtp") or m.get("servidor")) or "mtp" in Path(str(m.get("archivo", ""))).name.lower(),
             "ctxMax": m.get("ctxMax"), "ctxMaxQ4": m.get("ctxMaxQ4"),
             "optimizado": m.get("optimizado", ""), "laboratorio": m.get("laboratorio", ""), "nota": m.get("nota", ""),
         })

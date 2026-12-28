@@ -50,6 +50,24 @@ def opcional_que_fallo(args: list[str], m: dict) -> tuple[str, str] | None:
     return None
 
 
+def guarda_memoria(m: dict) -> bool:
+    """Si se puede guardar y recuperar la conversacion del modelo (/slots). Strata: los adoptados con "klem strata" (0.2+)."""
+    return m.get("motor") != "strata" or bool(m.get("servidor"))
+
+
+def usa_herramientas(m: dict) -> bool:
+    """El Strata viejo no sabia usarlas; el de "klem strata" si ("herramientas": true en modelos.json)."""
+    return m.get("motor") != "strata" or bool(m.get("herramientas"))
+
+
+async def strata_nombre(cli: httpx.AsyncClient, m: dict) -> str:
+    try:
+        r = await cli.get(f"http://127.0.0.1:{PUERTO_MODELO}/v1/models", headers=AUTH_MODELO)
+        return str(r.json()["data"][0]["id"])
+    except Exception:
+        return str(m.get("idServidor") or m["id"])
+
+
 class Gestor:
     def __init__(self) -> None:
         self.proc: subprocess.Popen | None = None
@@ -151,7 +169,7 @@ class Gestor:
 
     async def _guardar_memoria(self) -> None:
         m = self.modelo
-        if not m or m.get("motor") == "strata" or self.estado != "listo" or not leer_config().get("memoriaEntreCambios", True):
+        if not m or not guarda_memoria(m) or self.estado != "listo" or not leer_config().get("memoriaEntreCambios", True):
             return
         if m["id"] in self.sin_memoria or time.time() - self.memoria_reciente < 15 or not puerto_abierto(PUERTO_MODELO):
             return
@@ -274,7 +292,8 @@ class Gestor:
         log.write(f"[{ahora()}] {' '.join(args)}\n\n")
         log.flush()
         try:
-            self.proc = popen_hijo(args, cwd=cwd, stdout=log, stderr=subprocess.STDOUT)
+            env = dict(os.environ, STRATA_API_KEY=LLAMA_CLAVE) if m.get("motor") == "strata" else None
+            self.proc = popen_hijo(args, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, env=env)
         except Exception as e:
             self.estado, self.detalle = "error", f"no pude iniciar: {e}"
             self.evento(f"Error al iniciar {m['nombre']}: {e}")
@@ -286,7 +305,9 @@ class Gestor:
                     break
                 try:
                     r = await cli.get(f"http://127.0.0.1:{PUERTO_MODELO}/health", headers=AUTH_MODELO)
-                    if r.status_code == 200:
+                    if r.status_code == 200 and (m.get("motor") != "strata" or strata.listo(r)):
+                        if m.get("motor") == "strata":        # exige su propio nombre de modelo en cada pedido
+                            self.modelo = m = dict(m, idServidor=await strata_nombre(cli, m))
                         self.estado, self.desde, self.ultimo_uso = "listo", time.time(), time.time()
                         self.evento(f"{m['nombre']} listo en {int(time.time() - fin + limite)} s")
                         try:

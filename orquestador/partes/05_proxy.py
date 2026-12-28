@@ -41,7 +41,7 @@ def trae_programador(cuerpo: dict) -> bool:
 
 
 def puede_consultar(ruta: str, m: dict, cuerpo: dict) -> bool:
-    if ruta != "/v1/chat/completions" or m.get("motor") == "strata":
+    if ruta != "/v1/chat/completions" or not usa_herramientas(m):
         return False
     if not leer_config()["consultas"].get("activo"):
         return False
@@ -102,7 +102,7 @@ async def hacer_consulta(quien: dict, args_json: str, con_archivos: bool = False
     gestor.evento(f"{quien['nombre']} consulta a {rol}: {pregunta[:120]}")
     respuesta = ""
     guardado = ""
-    if quien.get("motor") != "strata" and gestor.modelo and gestor.modelo["id"] == quien["id"]:
+    if guarda_memoria(quien) and gestor.modelo and gestor.modelo["id"] == quien["id"]:
         archivo = "consulta-" + re.sub(r"[^A-Za-z0-9._-]", "_", quien["id"])[:60] + ".bin"
         t1 = time.time()
         res = await slot_accion("save", archivo)
@@ -113,7 +113,7 @@ async def hacer_consulta(quien: dict, args_json: str, con_archivos: bool = False
     try:
         await gestor.asegurar(otro)
         reg["estado"] = "atendiendo"
-        if trabajar and otro.get("motor") != "strata":
+        if trabajar and usa_herramientas(otro):
             gestor.evento(f"{otro['nombre']} trabaja en los archivos: {pregunta[:100]}")
             respuesta = await delegar(otro, rol, quien, pregunta, contexto, reg, avisos if avisos is not None else [])
             reg["estado"] = "listo"

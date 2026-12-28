@@ -86,7 +86,7 @@ class Optimizador:
         if not self.m:
             c.fin(f"No encuentro '{a.modelo}' en modelos.json.")
         if self.m.get("motor") == "strata":
-            c.fin("Strata tiene su propio optimizador; este es solo para modelos de llama.cpp.")
+            c.fin("Este Strata esta agregado a mano: con  klem strata adoptar  Klem lo puede afinar.")
         if not self.m.get("archivo") or not c.Path(self.m["archivo"]).exists():
             c.fin(f"No existe el archivo del modelo: {self.m.get('archivo')}")
         self.exe = c.binario(self.m)
@@ -519,6 +519,10 @@ def main() -> None:
     p.add_argument("--auto", action="store_true", help="responde solo a las preguntas")
     a = p.parse_args()
     c.Auto.activo = a.auto
+    m = c.modelo(a.modelo)
+    if m and m.get("motor") == "strata" and m.get("servidor"):      # Strata tiene otras perillas
+        import strata_klem
+        raise SystemExit(strata_klem.Afinador(m, a.ctx).correr())
     Optimizador(a).ejecutar()
 
 

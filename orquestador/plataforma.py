@@ -88,7 +88,7 @@ def ruta_os(p):
 SECCION = "windows" if WINDOWS else "linux"      # seccion propia de este sistema en orquestador.json y modelos.json
 # Lo que se afina midiendo depende del sistema (Windows deja menos VRAM libre): en Windows va aparte, en "windows"
 CLAVES_AFINADO = ("cpuMoe", "otCpu", "hilos", "ngl", "ubatch", "ctxMax", "ctxMaxQ4", "sinMmap", "checkpoints", "specNgram",
-                  "moeCacheMib", "dflash", "dflashN", "binario", "optimizado", "laboratorio")
+                  "moeCacheMib", "dflash", "dflashN", "binario", "strataArgs", "optimizado", "laboratorio")
 
 
 def con_afinado(m: dict) -> dict:
@@ -599,6 +599,14 @@ def vram_compartida(pid: int) -> int | None:
             pdh.PdhCloseQuery(q)
     except Exception:
         return None
+
+
+def ram_prestada(*nombres: str) -> int | None:
+    """MiB que la tarjeta le pidio a la RAM entre todos los procesos cuyo nombre empieza asi (None = no se puede saber)."""
+    if not WINDOWS:
+        return None
+    partes = [vram_compartida(pid) for pid, _, n in procesos() if n.lower().startswith(nombres)]
+    return sum(x for x in partes if x) if any(x is not None for x in partes) else None
 
 
 # ---------------------------------------------------------------- escritorio

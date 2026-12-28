@@ -23,12 +23,11 @@ import unicodedata
 from pathlib import Path
 
 import comun as c
+import strata
 
 PRUEBAS = c.KLEM / "pruebas"
 PUERTO = 8092
 TOPE_PENSAR = 3000
-STRATA_DIR = Path(c.os.environ.get("ORQ_STRATA_DIR", str(c.IA_LINUX / "Strata")))
-STRATA_PY = c.os.environ.get("ORQ_STRATA_PY", str(c.plataforma.python_de(STRATA_DIR / ".venv")))
 LETRAS = "ABCDEFGHIJ"
 
 
@@ -322,20 +321,13 @@ class Comparador:
 
     def args_modelo(self, m: dict, cat: Categoria) -> tuple[list[str], str | None, int]:
         if m.get("motor") == "strata":
-            sc = c.leer_json(Path(m["config"]), {})
-            sa = [str(x) for x in sc.get("args", [])]
-            for clave, valor in (("--max-context", str(cat.ctx)), ("--kv", "int8")):   # Strata llama "int8" a la de 8 bits
-                if clave in sa:
-                    sa[sa.index(clave) + 1] = valor
-                else:
-                    sa += [clave, valor]
-            sc.update(args=sa, reasoning_budget_tokens=TOPE_PENSAR, log=str(STRATA_DIR / "strata-comparar.log"))
-            run = STRATA_DIR / "strata-comparar.json"
+            run = strata.STRATA_DIR / "strata-comparar.json" if not m.get("servidor") else c.LAB / "strata-comparar.json"
+            run.parent.mkdir(parents=True, exist_ok=True)
+            sc = strata.preparar(m, cat.ctx, "q8_0", TOPE_PENSAR, run)
             run.write_text(json.dumps(sc, ensure_ascii=False, indent=2), encoding="utf-8")
             self.modelo_id = str(m.get("idServidor") or "")
             c.say("   (Strata: la carga puede tardar varios minutos)")
-            return ([STRATA_PY, str(STRATA_DIR / "serve" / "server.py"), "--engine", "strata", "--config", str(run),
-                     "--port", str(PUERTO)], str(STRATA_DIR), 900)
+            return (*strata.comando(m, run, PUERTO), 900)
         exe = c.binario(m)
         kv = str(c.ajustes(m["id"]).get("kv") or "q8_0")     # 01-11: q8 fijo no cabia en modelos afinados con q4 (Phi: 6,5 GB)
         a = [exe, "-m", m["archivo"], "-ngl", str(m.get("ngl", 99)), "-c", str(cat.ctx), "-fa", "on",
@@ -363,6 +355,8 @@ class Comparador:
             if not s.esperar():
                 c.say(f"   No cargo. Revisa {log}", "rojo")
                 return
+            if m.get("motor") == "strata":
+                self.modelo_id = s.nombre_modelo() or self.modelo_id
             for j, p in enumerate(cat.preguntas, 1):
                 c.say(f"   Pregunta {j} de {len(cat.preguntas)}...")
                 t0 = time.time()
@@ -457,7 +451,7 @@ class Comparador:
         for x in c.leer_modelos().get("modelos", []):
             m = c.modelo(x["id"])
             if m.get("motor") == "strata":
-                if m.get("config") and Path(m["config"]).exists() and Path(STRATA_PY).exists():
+                if m.get("config") and not strata.problema(m):
                     lista.append(m)
             elif m.get("archivo") and Path(m["archivo"]).exists():
                 lista.append(m)

@@ -30,6 +30,8 @@ jobs:
           test ! -s pyflakes.txt
       - name: Pruebas (pytest)
         run: python -m pytest -q tests
+      - name: Strata (de mentira) de punta a punta
+        run: python -X utf8 tests/strata_punta_a_punta.py "$RUNNER_TEMP/strata-falso" --sin-servidor
       - name: Markdown del chat (seguridad)
         run: node tests/markdown.test.js
       - name: Sintaxis de los scripts de Linux y de la app
@@ -61,6 +63,7 @@ jobs:
           windows\bin\klem.cmd estado
           curl.exe -sf http://127.0.0.1:8080/app -o NUL; if ($LASTEXITCODE) { throw "la app no abre" }
           if (Get-NetTCPConnection -LocalPort 8080 -State Listen | Where-Object LocalAddress -ne '127.0.0.1') { throw "quedo abierto a la red" }
+          curl.exe -sf -X POST http://127.0.0.1:8080/api/chats -H "Content-Type: application/json" -d "{}"; if ($LASTEXITCODE) { throw "no crea chats" }
           windows\bin\klem.cmd detener
           Get-Content orquestador\registros\orquestador.log
           if (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue) { throw "no se cerro" }
@@ -69,3 +72,7 @@ jobs:
         run: |
           call windows\bin\klem.cmd respaldar || exit /b 1
           .venv\Scripts\python.exe -X utf8 windows\respaldar.py --restaurar --aplicar
+      - name: Strata (de mentira) de punta a punta
+        timeout-minutes: 10
+        shell: cmd
+        run: .venv\Scripts\python.exe -X utf8 tests\strata_punta_a_punta.py "%RUNNER_TEMP%\strata-falso"

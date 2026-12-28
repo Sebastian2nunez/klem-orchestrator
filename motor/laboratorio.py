@@ -163,7 +163,7 @@ class Laboratorio:
             ids = ", ".join(x["id"] for x in c.leer_modelos().get("modelos", []))
             raise SystemExit(f"No encuentro '{mid}' en modelos.json. Ids: {ids}")
         if self.m.get("motor") == "strata":
-            raise SystemExit("Strata no usa llama-server; elige otro modelo.")
+            raise SystemExit("El laboratorio es para llama.cpp. Para Strata:  klem strata afinar")
         self.exe = c.binario(self.m, forzado)
         if not Path(self.exe).exists():
             raise SystemExit(f"No existe el binario: {self.exe}")

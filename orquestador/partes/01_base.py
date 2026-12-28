@@ -62,8 +62,7 @@ LLAMA_RAPIDO = os.environ.get("ORQ_LLAMA_RAPIDO") or plataforma.binario_llama(IA
 # llama.cpp oficial (ggml-org): trae lo nuevo antes que el fork de PrismML (ej. --moe-cache-mib, 07-10-2026), pero no
 # sabe leer los ternarios PTQ1_0 de Bonsai. Se elige por modelo con "binario": "mainline" en modelos.json.
 LLAMA_MAINLINE = os.environ.get("ORQ_LLAMA_MAINLINE") or plataforma.binario_llama(IA_BASE / "llama.cpp")
-STRATA_DIR = Path(os.environ.get("ORQ_STRATA_DIR", str(IA_BASE / "Strata")))
-STRATA_PY = os.environ.get("ORQ_STRATA_PY", str(python_de(STRATA_DIR / ".venv")))
+import strata  # noqa: E402  (rutas y configuracion de Strata)
 OPENWEBUI_EXE = os.environ.get("ORQ_OPENWEBUI_EXE", str(plataforma.programa_de(
     IA_BASE / "venvs" / "openwebui" if WINDOWS else IA_BASE / "venv-openwebui", "open-webui")))
 COMFY_LINUX = Path(os.environ.get("ORQ_COMFY_DIR", str(IA_BASE / "ComfyUI")))
@@ -150,7 +149,7 @@ def ajustes_por_defecto(m: dict) -> dict:
         kv, ctx = "q8_0", m.get("ctxMax") or 32768
     else:                            # solo un maximo (medido con 4 bits)
         kv, ctx = "q4_0", m.get("ctxMax") or 32768
-    return {"ctx": int(ctx), "kv": kv, "vision": False, "mtp": True, "topePensar": 3000, "esfuerzo": "xhigh",
+    return {"ctx": int(ctx), "kv": kv, "vision": False, "mtp": True, "topePensar": 3000, "esfuerzo": "auto",
             "ngram": bool(m.get("specNgram"))}
 
 
@@ -325,7 +324,8 @@ def comando_llama(m: dict, aj: dict) -> tuple[list[str], str]:
     except Exception:
         pass
     if m.get("piensa"):
-        kwargs = {"reasoning_effort": aj.get("esfuerzo", "xhigh")}
+        esf = aj.get("esfuerzo", "auto")
+        kwargs = {"reasoning_effort": "xhigh" if esf == "auto" else esf}     # auto: lo decide cada pedido (parte 39)
         if aj.get("esfuerzo") == "ninguno":
             kwargs["enable_thinking"] = False     # las plantillas Qwen3.5 (Bonsai) ignoran reasoning_effort
         if aj.get("pensamientoEnHistorial", leer_config().get("pensamientoEnHistorial", True)):
@@ -394,21 +394,19 @@ def comando_llama(m: dict, aj: dict) -> tuple[list[str], str]:
 
 
 def comando_strata(m: dict, aj: dict) -> tuple[list[str], str]:
-    sc = rutas_os(leer_json(Path(m["config"]), {}))
-    sa = [str(x) for x in sc.get("args", [])]
-    kv = "int8" if aj["kv"] == "q8_0" else aj["kv"]      # Strata llama "int8" a la cache de 8 bits
-    for clave, valor in (("--max-context", str(aj["ctx"])), ("--kv", kv)):
-        if clave in sa:
-            sa[sa.index(clave) + 1] = valor
-        else:
-            sa += [clave, valor]
-    sc["args"] = sa
-    sc["reasoning_budget_tokens"] = max(0, int(aj.get("topePensar", 3000)))
-    sc["log"] = str(STRATA_DIR / "strata-orquestador.log")
-    run = STRATA_DIR / "strata-orquestador.json"
-    escribir_json(run, sc)
-    return [STRATA_PY, str(STRATA_DIR / "serve" / "server.py"), "--engine", "strata", "--config", str(run),
-            "--port", str(PUERTO_MODELO)], str(STRATA_DIR)
+    """El servidor de Strata con la configuracion que Strata armo para este PC, mas lo que decide Klem (ver strata.py)."""
+    falta = strata.problema(m)
+    if falta:
+        raise RuntimeError(f"{m['nombre']}: {falta}")
+    run = AQUI / "datos" / "strata" / "en-uso.json"
+    run.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        kv_dir().mkdir(parents=True, exist_ok=True)
+        slots = kv_dir() if m.get("servidor") else None           # guardar la conversacion: solo los Strata nuevos (0.2+)
+    except OSError:
+        slots = None
+    escribir_json(run, strata.preparar(m, aj["ctx"], aj["kv"], int(aj.get("topePensar", 3000)), run, bool(aj.get("mtp", True)), slots=slots))
+    return strata.comando(m, run, PUERTO_MODELO)
 
 
 # ---------------------------------------------------------------- turnos

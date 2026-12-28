@@ -97,7 +97,7 @@
       "config": "/home/TU_USUARIO/Strata/strata-coder-iq1_m.json",
       "idServidor": "qwen3.8-flash-next-coder-iq1_m",
       "piensa": true,
-      "nota": "Usa la configuración optimizada de Strata y le cambia solo el contexto, la caché y el tope de pensamiento. Para Cline: 65536 con 4 bits. Para conversar: 32768 con 8 bits.",
+      "nota": "Ejemplo de un Strata agregado a mano; lo normal es  klem strata adoptar, que agrega el que ya usas (Qwen4-35B-A3B, por ejemplo). Usa la configuración optimizada de Strata y le cambia solo el contexto, la caché y el tope de pensamiento. Para Cline: 65536 con 4 bits. Para conversar: 32768 con 8 bits.",
       "ctxMax": 32768,
       "ctxMaxQ4": 65536
     },

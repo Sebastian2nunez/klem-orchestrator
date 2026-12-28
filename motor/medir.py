@@ -18,6 +18,7 @@ import time
 import httpx
 
 import comun as c
+import strata
 
 ARCHIVO = c.LAB / "medidas.csv"
 CAMPOS = ["fecha", "sistema", "etiqueta", "modelo", "ctx", "kv", "enRamAntes", "carga_s", "lee_ts", "escribe_ts", "vram_mib",
@@ -26,13 +27,14 @@ FRASE = "La historia de la computacion pasa por calculadoras mecanicas, tubos de
 URL = f"http://127.0.0.1:{c.PUERTO_ORQ}"
 
 
-def pedir(cli: httpx.Client, texto: str, modelo: str, n: int) -> dict:
-    """Un pedido sin streaming. Devuelve "timings" de llama-server ({} si el motor no los da, como Strata)."""
+def pedir(cli: httpx.Client, texto: str, modelo: str, n: int) -> tuple[float, float]:
+    """Un pedido sin streaming: (lee, escribe) en t/s."""
+    t0 = time.time()
     r = cli.post("/v1/chat/completions", json={
         "model": modelo, "max_tokens": n, "temperature": 0.7, "cache_prompt": False, "ignore_eos": True,
         "chat_template_kwargs": {"enable_thinking": False}, "messages": [{"role": "user", "content": texto}]})
     r.raise_for_status()
-    return r.json().get("timings") or {}
+    return strata.velocidad(r.json(), time.time() - t0)
 
 
 def esperar_listo(cli: httpx.Client, limite: float = 600) -> dict:
@@ -71,14 +73,13 @@ def medir(modelo: str, etiqueta: str) -> dict:
         largo = pedir(cli, f"{time.time()} " + FRASE * 120 + "\nResume en una frase.", mid, 8)
         escribe = [pedir(cli, f"{i} {time.time()} Escribe un cuento sobre un farero.", mid, 200) for i in range(3)]
         usada, total = c.vram()
-        pids = [pid for n, pid in c.puerto_ocupado(int(c.os.environ.get("ORQ_PUERTO_MODELO", "8081")))]
-        prestada = c.plataforma.vram_compartida(pids[0]) if pids else None
+        prestada = c.plataforma.ram_prestada("llama-server", "strata")
         mem_total, mem_libre = c.plataforma.memoria()
         aj = cfg["ajustes"].get(mid, {})
     return {"fecha": time.strftime("%Y-%m-%d %H:%M"), "sistema": c.plataforma.SECCION, "etiqueta": etiqueta, "modelo": mid,
             "ctx": aj.get("ctx", ""), "kv": aj.get("kv", ""), "enRamAntes": f"{parte:.0%}", "carga_s": round(carga, 1),
-            "lee_ts": round(float(largo.get("prompt_per_second") or 0), 1),
-            "escribe_ts": round(c.mediana([float(x.get("predicted_per_second") or 0) for x in escribe]), 1),
+            "lee_ts": round(largo[0], 1),
+            "escribe_ts": round(c.mediana([x[1] for x in escribe]), 1),
             "vram_mib": usada, "vram_libre_mib": total - usada, "ram_prestada_mib": "" if prestada is None else prestada,
             "ram_usada_gb": round((mem_total - mem_libre) / 2**30, 1)}
 
