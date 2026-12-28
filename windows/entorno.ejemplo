@@ -1,0 +1,26 @@
+# Configuracion de Klem en Windows. windows\instalar.cmd la copia a %APPDATA%\Klem\entorno
+# Lineas VARIABLE=valor, sin comillas. Las que empiezan con # no hacen nada. Despues de cambiar algo:  klem reiniciar
+
+# Carpeta de programas y datos (llama.cpp, ComfyUI, voces, medios...). Por defecto, la carpeta "ia" de tu usuario.
+#KLEM_IA=C:\Users\TU_USUARIO\ia
+
+# Si modelos.json trae rutas con una letra de disco que cambio, aqui se traduce (ej. lo que antes era D:\ ahora esta aca)
+#KLEM_DISCOS=D=C:\Datos
+
+# llama-server.exe: el normal, el que lee los modelos PTQ1_0 (Bonsai) mas rapido y el oficial
+#ORQ_LLAMA_EXE=C:\Users\TU_USUARIO\ia\llama-prism\build\bin\Release\llama-server.exe
+#ORQ_LLAMA_RAPIDO=C:\Users\TU_USUARIO\llama-kernel\build\bin\Release\llama-server.exe
+#ORQ_LLAMA_MAINLINE=C:\Users\TU_USUARIO\ia\llama.cpp\llama-server.exe
+
+# ComfyUI: la carpeta donde esta main.py (la app de escritorio se detecta sola)
+#ORQ_COMFY_DIR=C:\Users\TU_USUARIO\ia\ComfyUI
+
+# Strata
+#ORQ_STRATA_DIR=C:\Users\TU_USUARIO\ia\Strata
+
+# Puertos (normalmente no hace falta tocarlos)
+#ORQ_PUERTO=8080
+#ORQ_PUERTO_MODELO=8081
+
+# Busqueda web con la API oficial de Brave (opcional)
+#BRAVE_API_KEY=tu_clave
