@@ -36,7 +36,8 @@ rem 1. Busca Basalt y agrega sus modelos. No hace falta tenerlo abierto
 klem basalt adoptar
 rem 2. Cierra Basalt (usa el mismo puerto, y los dos no caben en la tarjeta) y prueba:
 klem iniciar
-klem cargar basalt
+rem    "adoptar" muestra el nombre de cada uno; alcanza con una parte que no se repita
+klem cargar basalt-qwen4
 rem 3. Afinar: VRAM libre y borrador, de a uno. Unas 8 cargas
 klem basalt afinar
 rem 4. A ciegas contra tu Tiel-Coder y tu Bonsai

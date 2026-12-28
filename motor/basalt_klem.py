@@ -16,8 +16,8 @@ import re
 import sys
 from pathlib import Path
 
+import comun as c                  # primero: agrega orquestador/ a la ruta de busqueda
 import basalt
-import comun as c
 import strata
 import strata_klem as sk
 
