@@ -19,7 +19,7 @@ def _ro(p):
     if not isinstance(p, str):
         return p
     d = {k.strip().upper(): v.strip() for k, _, v in
-         (x.partition("=") for x in os.environ.get("KLEM_DISCOS", "D=/mnt/d").split(";") if "=" in x)}
+         (x.partition("=") for x in os.environ.get("KLEM_DISCOS", "" if os.name == "nt" else "D=/mnt/d").split(";") if "=" in x)}
     m = re.match(r"^([A-Za-z]):[\\/](.*)$", p)
     return str(Path(d[m.group(1).upper()]) / m.group(2).replace("\\", "/")) if m and m.group(1).upper() in d else p
 

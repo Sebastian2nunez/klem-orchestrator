@@ -22,13 +22,24 @@ import time
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ / "orquestador"))
+import plataforma  # noqa: E402
 BASE = ".klem-dev-base.json"
 FUERA_CARPETAS = {".git", ".venv", "__pycache__", ".pytest_cache", "para-borrar", "cache-web", "docs", "node_modules"}
 FUERA_RELATIVAS = {"orquestador/datos", "orquestador/registros", "orquestador/cola"}
 FUERA_ARCHIVOS = {"orquestador/orquestador.json", "programador.json", "modelos.json", "modelos-descarga.json", BASE}
 SEGURIDAD = ("orquestador/encierro.py", "orquestador/herramientas_codigo.py", "orquestador/partes/01_base.py",
              "orquestador/partes/02_gestor.py", "orquestador/partes/27_temas_delicados.py",
-             "orquestador/partes/37_ver_orquestador.py", "orquestador/avisos.py", "motor/copia_klem.py", "linux/")
+             "orquestador/partes/37_ver_orquestador.py", "orquestador/avisos.py", "orquestador/plataforma.py", "orquestador/cuentas_seguras.py",
+             "motor/copia_klem.py", "linux/", "windows/")
+
+
+def enlazar_carpeta(origen: Path, enlace: Path) -> None:
+    if plataforma.WINDOWS:                       # un enlace normal pide administrador; una "junction" no
+        import _winapi
+        _winapi.CreateJunction(str(origen), str(enlace))
+    else:
+        enlace.symlink_to(origen)
 
 
 def destino_por_defecto() -> Path:
@@ -91,7 +102,7 @@ def preparar(copia: Path, nueva: bool) -> int:
         shutil.copy2(f, d)
     (copia / BASE).write_text(json.dumps({r: huella(f) for r, f in reales.items()}, indent=0), encoding="utf-8")
     if (RAIZ / ".venv").exists() and not (copia / ".venv").exists():
-        (copia / ".venv").symlink_to(RAIZ / ".venv")      # el mismo Python: linux/restaurar-respaldo.sh y las pruebas lo usan
+        enlazar_carpeta(RAIZ / ".venv", copia / ".venv")   # el mismo Python: linux/restaurar-respaldo.sh y las pruebas lo usan
     print(f"Copia lista en {copia} ({len(reales)} archivos). Programa ahi; el sistema real no cambia hasta 'aplicar'.")
     return 0
 
@@ -180,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if a.accion == "diff":
         return ver_diff(copia, a.ruta)
-    venv = RAIZ / ".venv" / "bin" / "python"
+    venv = plataforma.python_de(RAIZ / ".venv")
     try:
         return aplicar(copia, str(venv if venv.exists() else sys.executable))
     except PermissionError:

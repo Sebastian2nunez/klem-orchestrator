@@ -2,7 +2,7 @@ const escT = x => String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&a
 const $ = id => document.getElementById(id);
 const host = location.hostname || "localhost";
 const PROTO = location.protocol === "https:" ? "https:" : "http:";
-// Por HTTPS (Tailscale, fuera de la casa) cada servicio va en su propio puerto seguro: ver "bash linux/instalar-extras.sh tailscale"
+// Por HTTPS (Tailscale, fuera de la casa) cada servicio va en su propio puerto seguro: ver la parte "tailscale" de linux/instalar-extras.sh o windows/instalar-extras.cmd
 const URLS = PROTO === "https:"
   ? { openwebui: `https://${host}:8443/`, imagenes: `https://${host}:10000/`, sistema: "/panel", entrenar: `http://${host}:4990/` }
   : { openwebui: `http://${host}:3000/`, imagenes: `http://${host}:8188/`, sistema: "/panel", entrenar: `http://${host}:4990/` };
@@ -87,7 +87,7 @@ async function cargarLorasH3() {
       ? "<p class='ayuda'>LoRAs extra (la del VR180 y la de cambio de personaje se ponen solas):</p>" + extra.map((n, i) =>
         `<div class="fila"><label style="flex-direction:row;align-items:center;gap:6px;flex:2"><input type="checkbox" class="e-vlora" data-n="${n}"> ${n.split("/").pop().replace(".safetensors", "")}</label>`
         + `<label style="flex:1">Fuerza<select class="e-vlfz" data-n="${n}">${[0.4, 0.6, 0.8, 1].map(f => `<option${f === (/motion/i.test(n) ? 0.6 : 1) ? " selected" : ""}>${f}</option>`).join("")}</select></label></div>`).join("")
-      : "<p class='ayuda'>No hay LoRAs extra. Corre <b>bash linux/instalar-extras.sh loras-h3</b>.</p>";
+      : "<p class='ayuda'>No hay LoRAs extra. Se instalan con la parte <b>loras-h3</b> (linux/instalar-extras.sh, o windows\\instalar-extras.cmd).</p>";
   } catch (e) { caja.innerHTML = "<p class='ayuda'>No pude leer las LoRAs.</p>"; }
 }
 document.addEventListener("DOMContentLoaded", cargarLorasH3);
@@ -165,7 +165,7 @@ async function cargarVoces() {
     const vn = $("e-vvnar"), vna = vn.value;
     vn.innerHTML = (propias ? `<optgroup label="Tus voces">${propias}</optgroup>` : "") + `<optgroup label="Predefinidas">${v.predefinidas.map(p => `<option>${p}</option>`).join("")}</optgroup>`;
     if (vna) vn.value = vna;
-    if (!v.instalada) $("e-vozaviso").innerHTML = "⚠️ La voz no esta instalada: corre <b>bash linux/instalar-multimedia.sh voz</b>.";
+    if (!v.instalada) $("e-vozaviso").innerHTML = "⚠️ La voz no esta instalada: instala la parte <b>voz</b> (linux/instalar-multimedia.sh, o windows\\instalar-extras.cmd).";
   } catch (e) {}
 }
 document.addEventListener("DOMContentLoaded", cargarVoces);

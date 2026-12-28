@@ -79,7 +79,7 @@
   async function cargarOpciones() {
     try {
       const [cfg, g] = await Promise.all([api("/api/config"), api("/api/chats-herramientas")]);
-      E.grupos = g.grupos || {};
+      E.grupos = g.grupos || {}; E.preguntaTodo = !!g.preguntaTodo;
       const roles = Object.keys(cfg.roles || {});
       E.modelos = [["auto", "Automático (elige el rol)"], ...roles.map(r => [r, "Rol: " + r]),
                    ...(cfg.modelos || []).map(m => [m.id, m.nombre])];
@@ -102,7 +102,8 @@
     $("ch-auto").classList.toggle("prim", !!c.auto);
     $("ch-auto").classList.toggle("fantasma", !c.auto);
     $("ch-auto").title = c.auto
-      ? "Modo automático: corre comandos y edita archivos sin preguntarte. Igual pregunta para sudo, instalar en el sistema, git push o apagar; borrar sigue bloqueado. Toca para apagarlo."
+      ? (E.preguntaTodo ? "Modo automático: edita archivos sin preguntarte. En Windows los comandos siempre piden permiso. Toca para apagarlo."
+        : "Modo automático: corre comandos y edita archivos sin preguntarte. Igual pregunta para sudo, instalar en el sistema, git push o apagar; borrar sigue bloqueado. Toca para apagarlo.")
       : "Pide permiso para comandos y cambios de archivos. Toca para el modo automático.";
     $("ch-carpeta").title = "Carpeta del proyecto: " + (c.carpeta || "(la de programador.json)");
     $("ch-carpeta").classList.toggle("prim", !!c.carpeta);
@@ -134,7 +135,8 @@
     const auto = !E.chat.auto;
     E.chat.auto = auto; pintarCabecera();                // al tiro, como las herramientas
     cambiar({ auto });
-    aviso(auto ? "⚡ Modo automático: ya no te pregunta por comandos ni archivos (sí por sudo, instalar o git push)"
+    aviso(auto ? (E.preguntaTodo ? "⚡ Modo automático: ya no te pregunta por archivos (en Windows, por comandos sí)"
+        : "⚡ Modo automático: ya no te pregunta por comandos ni archivos (sí por sudo, instalar o git push)")
                : "Modo automático apagado: vuelve a pedir permiso");
   });
   $("ch-carpeta").addEventListener("click", () => {
@@ -552,7 +554,7 @@
       const l = vocesNavegador();
       return { opciones: l.map(v => [v.voiceURI, `${v.name} (${v.lang})`, ""]), ausente: !l.length,
         nota: l.length ? "Corre en tu equipo, sin instalar nada. La calidad depende del sistema."
-          : "No hay voces locales en español. En Linux instala speech-dispatcher + espeak-ng (o usa Kokoro o Qwen). Las voces \"Google\" de Chrome no se listan porque mandan el texto a internet." };
+          : "No hay voces locales en español. En Linux instala speech-dispatcher + espeak-ng; en Windows, una voz en Configuración > Hora e idioma > Voz (o usa Kokoro o Qwen). Las voces \"Google\" de Chrome no se listan porque mandan el texto a internet." };
     }
     if (motor === "kokoro") {
       try {

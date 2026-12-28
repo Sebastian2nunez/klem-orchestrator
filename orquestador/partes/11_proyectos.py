@@ -57,10 +57,13 @@ def _plan_resumen(base: Path) -> dict | None:
             "actualizado": plan.get("actualizado", ""), "siguiente": (sig or {}).get("titulo", "")}
 
 
+JUGAR = "Jugar.bat" if WINDOWS else "Jugar.sh"            # el boton Jugar de un proyecto corre este archivo
+
+
 def _info_proyecto(base: Path) -> dict:
     tipo = next((t for f, t in TIPOS_PROYECTO if (base / f).exists()), "")
     return {"nombre": base.name, "ruta": str(base), "tipo": tipo,
-            "notas": (base / "NOTAS-IA.md").exists(), "jugar": (base / "Jugar.sh").exists(),
+            "notas": (base / "NOTAS-IA.md").exists(), "jugar": (base / JUGAR).exists(),
             "autonomo": (base / ".ia" / "acceso-completo.json").exists(),
             "git": (base / ".git").is_dir(), "plan": _plan_resumen(base),
             "cambio": time.strftime("%Y-%m-%d %H:%M", time.localtime(_ultimo_cambio(base)))}
@@ -100,6 +103,11 @@ async def api_proyecto(nombre: str):
 @app.post("/api/proyectos/{nombre}/abrir")
 async def api_proyecto_abrir(nombre: str):
     base = _carpeta_proyecto(nombre)
+    if WINDOWS:
+        if not plataforma.hay_sesion_grafica():
+            return {"ok": False, "mensaje": f"No hay escritorio abierto; la carpeta es {base}"}
+        plataforma.abrir(str(base))
+        return {"ok": True}
     if not shutil.which("xdg-open"):
         return {"ok": False, "mensaje": f"No hay xdg-open; la carpeta es {base}"}
     popen_libre(["xdg-open", str(base)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -109,8 +117,8 @@ async def api_proyecto_abrir(nombre: str):
 @app.post("/api/proyectos/{nombre}/jugar")
 async def api_proyecto_jugar(nombre: str):
     base = _carpeta_proyecto(nombre)
-    sh = base / "Jugar.sh"
+    sh = base / JUGAR
     if not sh.exists():
-        return {"ok": False, "mensaje": "Ese proyecto no tiene Jugar.sh"}
-    popen_libre(["bash", str(sh)], cwd=str(base), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return {"ok": False, "mensaje": f"Ese proyecto no tiene {JUGAR}"}
+    popen_libre(["cmd", "/c", str(sh)] if WINDOWS else ["bash", str(sh)], cwd=str(base), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return {"ok": True}

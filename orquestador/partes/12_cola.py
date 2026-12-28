@@ -111,7 +111,10 @@ class ColaNoche:
 
     @staticmethod
     def modo_juego() -> bool:
-        """Hay un juego abierto si otro programa (no los nuestros) usa mas de ~1,5 GB de la tarjeta."""
+        """Hay un juego abierto si otro programa (no los nuestros) usa mas de ~1,5 GB de la tarjeta. Windows no dice cuanta
+        VRAM usa cada programa: ahi cuenta un juego de Steam abierto o algo en pantalla completa."""
+        if WINDOWS:
+            return bool(juego_de_steam()) or escritorio_win.pantalla_completa()
         try:
             r = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"],
                                capture_output=True, text=True, timeout=10)

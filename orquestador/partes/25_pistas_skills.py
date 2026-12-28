@@ -45,6 +45,12 @@ PISTAS_SKILLS = {
 }
 
 
+if WINDOWS:                                      # la misma pista, con la guia de este sistema
+    PISTAS_SKILLS = {("windows-sistema" if k == "linux-sistema" else k):
+                     (v.replace(r"\b(linux|", r"\b(windows|winget|powershell|registro|desfragment\w*|linux|") if k == "linux-sistema" else v)
+                     for k, v in PISTAS_SKILLS.items()}
+
+
 def _skills_leidas(filas: list) -> set:
     leidas = set()
     for f in filas:

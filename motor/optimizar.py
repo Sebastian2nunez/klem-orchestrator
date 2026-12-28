@@ -9,7 +9,9 @@ Fase 3: hilos de CPU (solo si parte del modelo corre en la CPU).
 Fase 4 (solo MoE): reparto fino con --override-tensor por tercios de capa (up / gate / down) y lotes grandes.
 Fase 5: laboratorio (ngram, sin mmap, checkpoints) con motor/laboratorio.py.
 Cada medicion de generacion se repite 3 veces y se usa la mediana. En Linux un desborde de VRAM hace fallar la carga
-(no hay "memoria compartida" como en Windows); igual se mira la velocidad por si el driver presta RAM.
+(no hay "memoria compartida" como en Windows); igual se mira la velocidad por si el driver presta RAM. En Windows el driver
+no falla: usa RAM y todo va mucho mas lento, asi que manda la velocidad. "compartida" dice cuanta RAM uso la tarjeta (con
+expertos en RAM siempre hay algo: llama.cpp la reserva para copiar mas rapido). Lo medido en Windows se guarda aparte.
 
 Uso:  python motor/optimizar.py --modelo <id> [--ctx 32768] [--kv q8_0] [--solo-fase4] [--auto]
 """
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
 import re
 import subprocess
@@ -59,6 +62,7 @@ class Resultado:
     pp: float = 0.0
     ppLargo: float = 0.0
     motivo: str = ""
+    compartida: int = 0          # MiB de RAM que uso la tarjeta (solo Windows)
 
 
 def patrones_ot(t: int) -> list[str]:
@@ -139,7 +143,8 @@ class Optimizador:
                 self._medir(s, o, r)
         if r.vram:
             lect = f"   lee prompt largo {r.ppLargo:.0f} t/s" if o.largo else ""
-            c.say(f"   VRAM {r.vram} MiB   genera {r.tg} t/s   lee {r.pp:.0f} t/s{lect}   {'OK' if r.ok else r.motivo}",
+            comp = f" (+{r.compartida} de RAM)" if r.compartida else ""
+            c.say(f"   VRAM {r.vram} MiB{comp}   genera {r.tg} t/s   lee {r.pp:.0f} t/s{lect}   {'OK' if r.ok else r.motivo}",
                   "verde" if r.ok else "amarillo")
         else:
             c.say("   " + r.motivo, "amarillo")
@@ -153,6 +158,7 @@ class Optimizador:
 
     def _medir(self, s: c.Servidor, o: Prueba, r: Resultado) -> None:
         r.vram = c.vram()[0]
+        r.compartida = c.plataforma.vram_compartida(s.proc.pid) or 0
         try:
             self._completar(s, self.prompt_corto, 32)            # calentamiento
             tgs, pps = [], []
@@ -473,9 +479,10 @@ class Optimizador:
     def guardar(self, g: dict, mejor: Resultado) -> None:
         datos = c.leer_modelos()
         campo_ctx = "ctxMaxQ4" if self.a.kv == "q4_0" else "ctxMax"
-        for m in datos.get("modelos", []):
-            if m.get("id") != self.a.modelo:
+        for original in datos.get("modelos", []):
+            if original.get("id") != self.a.modelo:
                 continue
+            m = c.plataforma.con_afinado(json.loads(json.dumps(original)))
             if g.get("cpuMoe") is not None:
                 m["cpuMoe"] = int(g["cpuMoe"])
             if g.get("otCpu"):
@@ -498,6 +505,7 @@ class Optimizador:
                 m[campo_ctx] = int(g["ctx"])
             m["optimizado"] = (f"{time.strftime('%Y-%m-%d')}: genera {mejor.tg} t/s, lee {mejor.ppLargo:.0f} t/s, "
                                f"ctx {g['ctx']} cache {self.a.kv}")
+            c.plataforma.separar_afinado(original, m)      # en Windows va aparte: no pisa lo medido en Linux
         c.guardar_modelos(datos)
         c.say("Guardado. Recarga el modelo desde la app (Sistema) para usarlo.", "verde")
 

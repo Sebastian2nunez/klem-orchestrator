@@ -47,11 +47,13 @@ def main() -> None:
     m = c.modelo(a.modelo)
     if not m or not m.get("archivo") or not Path(m["archivo"]).exists():
         raise SystemExit(f"No encuentro el modelo '{a.modelo}' (o su archivo) en modelos.json.")
-    bench = Path(c.binario(m)).with_name("llama-bench")
+    nombre = "llama-bench.exe" if c.WINDOWS else "llama-bench"
+    bench = Path(c.binario(m)).with_name(nombre)
     if not bench.exists():
-        bench = Path(c.LLAMA_EXE).with_name("llama-bench")
+        bench = Path(c.LLAMA_EXE).with_name(nombre)
     if not bench.exists():
-        raise SystemExit(f"No encuentro llama-bench junto a {c.binario(m)} (compilalo con linux/compilar-llama.sh).")
+        raise SystemExit(f"No encuentro llama-bench junto a {c.binario(m)} (compilalo con "
+                         + ("windows\\compilar-llama.cmd)." if c.WINDOWS else "linux/compilar-llama.sh)."))
     c.say(f"Binario: {bench}\nModelo : {m['id']}\n")
     muestras = DIR / f"muestras-{etiqueta}.csv"
     with open(muestras, "w") as fm:
@@ -85,7 +87,7 @@ def main() -> None:
 
     def pct(i):
         return round(100 * sum(1 for f in carga if f[i].startswith("Active")) / len(carga)) if carga else 0
-    # errores del driver durante la prueba (OC inestable): Xid en el log del kernel
+    # errores del driver durante la prueba (OC inestable): Xid en el log del kernel (solo Linux; en Windows queda en 0)
     try:
         k = subprocess.run(["journalctl", "-k", "--since", inicio, "--no-pager"], capture_output=True, text=True, timeout=20).stdout
         errores = len(re.findall(r"NVRM: Xid", k))

@@ -12,7 +12,7 @@ existia solo en Open WebUI (que el usuario no usa) y apuntaba a un venv que en L
 No se importa sola: orquestador.py carga todas las partes EN ORDEN en un mismo espacio de
 nombres (como si fueran un solo archivo), asi que aqui se usa todo lo definido en las partes anteriores."""
 
-PY_CALC = Path.home() / "ia" / "venvs" / "calc" / "bin" / "python"
+PY_CALC = python_de(IA_BASE / "venvs" / "calc") if WINDOWS else Path.home() / "ia" / "venvs" / "calc" / "bin" / "python"
 CALC_LIB = AQUI / "calc_lib"          # finanzas.py: funciones probadas (tests/test_finanzas.py) para no calcular de memoria
 EJECUTOR_CALC = r'''
 import ast, os, sys
@@ -41,6 +41,7 @@ except Exception:
     pass
 '''
 
+from cuentas_seguras import solo_cuentas  # noqa: E402
 ESQ_CALCULAR = _esq(
     "calcular", "Ejecuta Python para cuentas EXACTAS (nunca calcules de cabeza sumas, intereses, cuotas, porcentajes o "
     "fechas), tablas, estadisticas, graficos (matplotlib: salen en el chat) y leer Excel/CSV del usuario (pandas: "
@@ -58,9 +59,15 @@ def carpeta_calc(chat_id: str) -> Path:
     return d
 
 
-def _correr_calc(codigo: str, d: Path) -> tuple[str, list[dict]]:
-    """Corre el codigo en d (encerrado). Devuelve (texto para el modelo, adjuntos nuevos)."""
-    if not PY_CALC.exists():
+def _correr_calc(codigo: str, d: Path, aprobado: bool = False) -> tuple[str, list[dict]]:
+    """Corre el codigo en d (encerrado, salvo que una persona o cuentas_seguras lo aprobaran). Devuelve (texto para el
+    modelo, adjuntos nuevos)."""
+    py = PY_CALC
+    if not py.exists() and WINDOWS and solo_cuentas(codigo):
+        py = Path(plataforma.python_actual())    # sin instalar nada: las cuentas simples solo usan la biblioteca estandar
+    if not py.exists() and WINDOWS:
+        return f"Error: falta el Python de calculos. Se instala con {plataforma.instalador('calc')}", []
+    if not py.exists():
         return ("Error: falta el Python de calculos (~/ia/venvs/calc). Instalar: python3 -m venv ~/ia/venvs/calc && "
                 "~/ia/venvs/calc/bin/pip install numpy pandas matplotlib openpyxl xlrd odfpy scipy sympy "
                 "numpy-financial yfinance duckdb"), []
@@ -72,7 +79,12 @@ def _correr_calc(codigo: str, d: Path) -> tuple[str, list[dict]]:
     hc = _hc()
     esp = hc.Espacio([str(d)])
     esp.maximo = 12000
-    salida = esp.ejecutar(f"MPLCONFIGDIR=/tmp/klem-mpl PYTHONPATH='{CALC_LIB}' '{PY_CALC}' _ejecutor.py", str(d))
+    if WINDOWS:
+        q = lambda x: "'" + str(x).replace("'", "''") + "'"
+        linea = f"$env:PYTHONPATH = {q(CALC_LIB)}; & {q(py)} -X utf8 _ejecutor.py"
+    else:
+        linea = f"MPLCONFIGDIR=/tmp/klem-mpl PYTHONPATH='{CALC_LIB}' '{py}' _ejecutor.py"
+    salida = esp.ejecutar(linea, str(d), encerrar=not aprobado)
     adjuntos, nuevos = [], []
     sub = d.name
     for f in sorted(d.iterdir()):
@@ -97,5 +109,11 @@ async def herramienta_calcular(ctx, a: dict) -> tuple[str, list]:
     codigo = str(a.get("codigo") or "").strip()
     if not codigo:
         return "Error: falta el codigo", []
+    aprobado = False
+    if hc_exige_permiso():                       # Windows, sin encierro: las cuentas puras pasan solas, lo demas pregunta
+        if not solo_cuentas(codigo) and not await ctx.pedir_permiso("Ejecutar Python", codigo):
+            return ("El usuario no aprobo el codigo. Si alcanza con cuentas simples, usa solo math, statistics, decimal, "
+                    "fractions, datetime o calendar: eso corre sin preguntar."), []
+        aprobado = True
     ctx.aviso("Calculando en Python")
-    return await asyncio.to_thread(_correr_calc, codigo, carpeta_calc(ctx.chat.get("id", "")))
+    return await asyncio.to_thread(_correr_calc, codigo, carpeta_calc(ctx.chat.get("id", "")), aprobado)

@@ -5,6 +5,7 @@ version: 1.1
 description: Apaga, reinicia o cancela el apagado del PC donde corre Open WebUI. Siempre con aviso previo y se puede cancelar.
 """
 
+import os
 import subprocess
 
 from pydantic import BaseModel, Field
@@ -12,6 +13,11 @@ from pydantic import BaseModel, Field
 
 def _shutdown(*args: str) -> tuple[int, str]:
     try:
+        if os.name == "nt":                      # shutdown de Windows: /s apagar, /r reiniciar, /a cancelar, tiempo en segundos
+            if args[0] == "-c":
+                args = ("/a",)
+            else:
+                args = ({"-h": "/s", "-r": "/r"}[args[0]], "/t", str(int(args[1].strip("+")) * 60), "/c", args[2])
         r = subprocess.run(["shutdown", *args], capture_output=True, text=True, timeout=15)
         return r.returncode, (r.stdout + r.stderr).strip()
     except Exception as e:

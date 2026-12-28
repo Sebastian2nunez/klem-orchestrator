@@ -52,7 +52,7 @@ def guardar_traza(reg: dict, t: dict) -> None:
     linea = json.dumps(fila_traza(reg, t), ensure_ascii=False) + "\n"
     try:
         if TRAZAS.exists() and TRAZAS.stat().st_size > TRAZAS_MAX:
-            os.replace(TRAZAS, TRAZAS.with_name("pedidos.anterior.jsonl"))
+            plataforma.reemplazar(TRAZAS, TRAZAS.with_name("pedidos.anterior.jsonl"))
         with open(TRAZAS, "a", encoding="utf-8") as f:
             f.write(linea)
     except OSError:

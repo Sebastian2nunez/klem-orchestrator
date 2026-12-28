@@ -47,6 +47,9 @@ from pathlib import Path
 import httpx
 import numpy as np
 
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    import audio_win
 TASA = 16000
 TROZO = 1600                                    # 0,1 s de audio (muestras)
 ORQ = os.environ.get("KLEM_URL", "http://127.0.0.1:8080").rstrip("/")
@@ -63,6 +66,9 @@ DEFECTO = {"motor": os.environ.get("OIDO_MOTOR", "qwen").lower(), "vozQwen": os.
            "correcciones": {r"\b(mestil|m?est[ií]m|est[ií]n)\b": "Steam"}}   # regex -> lo correcto, despues de transcribir
 VOZ_URL = os.environ.get("VOZ_URL", "http://127.0.0.1:8191").rstrip("/")
 MIC = os.environ.get("OIDO_MIC", "")             # vacio = el microfono del PC (pactl list sources short)
+
+
+RUTA_CONFIG = Path(os.environ.get("APPDATA") or Path.home() / "AppData/Roaming") / "Klem" if WINDOWS else Path.home() / ".config" / "klem"
 
 
 def elegir_mic() -> str:
@@ -102,11 +108,11 @@ def preparar_eco(mic: str) -> bool:
         return False
     log("Cancelacion de eco lista: se me puede interrumpir mientras hablo")
     return True
-DATOS = Path(os.environ.get("OIDO_DATOS", "/mnt/d/IA/oido"))
+DATOS = Path(os.environ.get("OIDO_DATOS") or ("" if WINDOWS else "/mnt/d/IA/oido") or Path.home() / "ia" / "oido")
 VOZ_SALIDAS = Path(os.environ.get("OIDO_VOZ_SALIDAS", str(DATOS.parent / "voz" / "salidas")))
 WHISPER = os.environ.get("OIDO_WHISPER", "small")            # tiny y base fallaron "Klem" 4 de 6 veces
 HILOS = int(os.environ.get("OIDO_HILOS", "4"))
-CONF = Path.home() / ".config" / "klem" / "oido.json"
+CONF = RUTA_CONFIG / "oido.json"
 # como escribe Whisper "Klem" (el pedido tiene que empezar con esto, despues de un "oye" opcional)
 CLAVES = os.environ.get("OIDO_CLAVES", "klem|clem|klém|clém|klen|clen")
 # La pista va al final de lo que Whisper "ya leyo" (si es larga se queda con el FINAL): lo importante va ultimo.
@@ -143,7 +149,7 @@ def con_hora(texto: str) -> str:
 
 def ajustes() -> dict:
     try:
-        return {**DEFECTO, **json.loads(CONF.read_text())}
+        return {**DEFECTO, **json.loads(CONF.read_text(encoding="utf-8"))}
     except (OSError, ValueError):
         return dict(DEFECTO)
 
@@ -162,6 +168,11 @@ _pista = {"t": 0.0, "texto": ""}
 def nombres_programas() -> list[str]:
     """Nombres de los programas instalados (Steam, Discord...): son palabras que Whisper no adivina en espanol."""
     nombres = []
+    if WINDOWS:                                  # los accesos directos del menu Inicio
+        for base in ("APPDATA", "ProgramData"):
+            menu = Path(os.environ.get(base) or "") / "Microsoft/Windows/Start Menu/Programs"
+            nombres += [f.stem for f in menu.rglob("*.lnk") if len(f.stem) <= 24 and not RX_SISTEMA.search(f.stem)] if menu.is_dir() else []
+        return sorted(set(nombres), key=str.lower)
     for d in ("/usr/share/applications", str(Path.home() / ".local/share/applications"),
               "/var/lib/flatpak/exports/share/applications", str(Path.home() / ".local/share/flatpak/exports/share/applications")):
         for f in Path(d).glob("*.desktop") if Path(d).is_dir() else []:
@@ -220,7 +231,28 @@ class Microfono:
         self.eco = False                                # leyendo el microfono con cancelacion de eco (klem_eco_mic)
         threading.Thread(target=self._leer, daemon=True).start()
 
+    def _leer_windows(self) -> None:
+        while True:
+            try:
+                for datos in audio_win.grabar(TASA, TROZO, MIC):
+                    self._guardar(datos)
+            except Exception as e:
+                log("Microfono:", e)
+            log("El microfono se corto; lo vuelvo a abrir en 2 s")
+            time.sleep(2)
+
+    def _guardar(self, datos: bytes) -> None:
+        if time.time() < self.sordo_hasta:
+            return
+        try:
+            self.cola.put_nowait(datos)
+        except queue.Full:                              # nadie lee (esperando una respuesta larga): se pierde lo viejo
+            with_suppress(self.cola.get_nowait)
+            with_suppress(self.cola.put_nowait, datos)
+
     def _leer(self) -> None:
+        if WINDOWS:
+            return self._leer_windows()
         while True:
             mic = elegir_mic()
             self.eco = preparar_eco(mic)
@@ -231,13 +263,7 @@ class Microfono:
                 datos = p.stdout.read(TROZO * 2)
                 if not datos or len(datos) < TROZO * 2:
                     break
-                if time.time() < self.sordo_hasta:
-                    continue
-                try:
-                    self.cola.put_nowait(datos)
-                except queue.Full:                      # nadie lee (esperando una respuesta larga): se pierde lo viejo
-                    with_suppress(self.cola.get_nowait)
-                    with_suppress(self.cola.put_nowait, datos)
+                self._guardar(datos)
             p.kill()
             log("El microfono se corto; lo vuelvo a abrir en 2 s")
             time.sleep(2)
@@ -326,6 +352,14 @@ class Parlante:
         self._cache: dict[str, bytes] = {}
 
     def tocar(self, wav: bytes, esperar: bool = True) -> None:
+        if WINDOWS:
+            self.proceso = audio_win.Sonido(wav)
+            self.mic.sordo_hasta = self.proceso.fin + 0.4
+            if esperar:
+                self.proceso.wait()
+                self.mic.sordo_hasta = time.time() + 0.3
+                self.mic.vaciar()
+            return
         wav = con_silencio_inicial(wav)
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
             f.write(wav)
@@ -804,8 +838,12 @@ class Oido:
     def responder(self, texto: str) -> bool:
         """Atiende un pedido ya escrito. True si respondio (la conversacion puede seguir)."""
         if RX_APAGAR.search(texto) and len(texto) < 40:
-            self.boca.decir("Dejo de escuchar. Para despertarme, aprieta Super, Shift y V.", guardar=True)
+            self.boca.decir("Dejo de escuchar. Para despertarme, enciéndeme desde la app." if WINDOWS else
+                            "Dejo de escuchar. Para despertarme, aprieta Super, Shift y V.", guardar=True)
             self.boca.tocar(tono((660, 440)))
+            if WINDOWS:                          # lo cierra el orquestador, que es quien lo abrio
+                with_suppress(lambda: httpx.post(f"{ORQ}/api/servicio", json={"nombre": "oido", "accion": "detener", "abrir": False}, timeout=10))
+                return False
             subprocess.run(["systemctl", "--user", "disable", "--now", "klem-oido"])   # se apaga a si mismo
             return False
         if RX_DETENER.match(texto):

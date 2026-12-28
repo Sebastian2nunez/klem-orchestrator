@@ -93,6 +93,15 @@ def aviso_pc(titulo: str, texto: str, urgente: bool = True) -> None:
     cfg = cfg_avisos()
     if cfg.get("pc") is False:
         return
+    import plataforma
+    if plataforma.WINDOWS:
+        try:
+            import escritorio_win
+            if plataforma.hay_sesion_grafica():
+                escritorio_win.aviso(titulo, texto, bool(cfg.get("sonidoPC", True)), urgente)
+        except OSError:
+            pass
+        return
     sonido = "/usr/share/sounds/freedesktop/stereo/" + ("dialog-warning.oga" if urgente else "complete.oga")
     try:
         if cfg.get("sonidoPC", True):

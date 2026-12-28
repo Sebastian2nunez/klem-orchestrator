@@ -54,11 +54,13 @@ async def api_pc(request: Request):
     """Apagar el PC con 60 s de margen (se puede cancelar) o cancelar el apagado."""
     d = await request.json()
     if d.get("accion") == "apagar":
-        await asyncio.to_thread(subprocess.run, ["shutdown", "-h", "+1", "Klem Orchestrator: el PC se apaga en 1 minuto"], check=False)
+        texto = "Klem Orchestrator: el PC se apaga en 1 minuto"
+        await asyncio.to_thread(subprocess.run, ["shutdown", "/s", "/t", "60", "/c", texto] if WINDOWS else
+                                ["shutdown", "-h", "+1", texto], check=False)
         gestor.evento("Apagado del PC en 60 s (pedido desde la app)")
         return {"ok": True, "mensaje": "El PC se apaga en 60 segundos"}
     if d.get("accion") == "cancelar":
-        await asyncio.to_thread(subprocess.run, ["shutdown", "-c"], check=False)
+        await asyncio.to_thread(subprocess.run, ["shutdown", "/a" if WINDOWS else "-c"], check=False)
         gestor.evento("Apagado del PC cancelado")
         return {"ok": True, "mensaje": "Apagado cancelado"}
     return JSONResponse({"error": "accion desconocida"}, status_code=400)
@@ -73,6 +75,18 @@ def abrir_app() -> None:
     """Abre la app (chat + imagenes + sistema) en una ventana propia, sin barra de navegador (Brave/Chromium/Chrome
     en modo app); si no encuentra ninguno, abre el navegador normal. Sin escritorio no hace nada."""
     url = f"http://localhost:{PUERTO}/app"
+    if WINDOWS:
+        if not plataforma.hay_sesion_grafica():
+            return
+        exe = next((e for e in map(plataforma.buscar_programa, ("brave", "chrome", "msedge")) if e), "")
+        if exe:                      # perfil propio: ventana aparte, sin las extensiones ni las pestanas de siempre
+            popen_libre([exe, f"--app=http://127.0.0.1:{PUERTO}/app", "--window-size=1500,950",
+                         f"--user-data-dir={plataforma.carpeta_config() / 'app'}", "--no-first-run",
+                         "--disable-gpu", "--disable-gpu-compositing"],              # la tarjeta es para el modelo
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            plataforma.abrir(f"http://127.0.0.1:{PUERTO}/app")
+        return
     if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         return                       # sin escritorio (modo servidor): se usa desde el navegador o el celular
     perfil = HOME / ".config" / "klem-app"
@@ -113,7 +127,7 @@ async def api_estado():
         "servicios": servicios_abiertos,
         "estudio": [dict(t, nucleo=None) for t in estudio_trabajos[:12]],
         "actividad": list(gestor.actividad)[:15], "eventos": list(gestor.eventos)[:15],
-        "autopiloto": autopiloto.info(), "contexto": gestor.contexto, "sistema": "linux",
+        "autopiloto": autopiloto.info(), "contexto": gestor.contexto, "sistema": plataforma.SECCION,
         "modo": modo_estado.get("modo", "normal"), "liberado": modo_estado.get("liberado", 0),
         "avisosConfig": AVISOS_CONFIG, "aprobaciones": [x for x in avisos.APROBACIONES.values() if x["estado"] == "pendiente"],
     }

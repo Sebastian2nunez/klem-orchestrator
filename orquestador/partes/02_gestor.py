@@ -262,7 +262,7 @@ class Gestor:
         self.evento(f"Cargando {m['nombre']} ({self.detalle})")
         try:          # el log de la carga anterior se guarda (sirve para ver por que se cayo un modelo)
             if self.log_ruta.exists():
-                os.replace(self.log_ruta, self.log_ruta.with_name("modelo.anterior.log"))
+                plataforma.reemplazar(self.log_ruta, self.log_ruta.with_name("modelo.anterior.log"))
         except OSError:
             pass
         if self.log_f:                    # el reintento sin MTP llega aqui con el log del intento anterior abierto
@@ -274,7 +274,7 @@ class Gestor:
         log.write(f"[{ahora()}] {' '.join(args)}\n\n")
         log.flush()
         try:
-            self.proc = subprocess.Popen(args, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, **FLAGS_HIJO)
+            self.proc = popen_hijo(args, cwd=cwd, stdout=log, stderr=subprocess.STDOUT)
         except Exception as e:
             self.estado, self.detalle = "error", f"no pude iniciar: {e}"
             self.evento(f"Error al iniciar {m['nombre']}: {e}")

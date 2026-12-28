@@ -45,23 +45,27 @@ def perfil_captura(carpeta: Path, puerto_app: int | None = None) -> None:
 
 
 async def capturar(url: str, ancho: int, alto: int, puerto_app: int | None = None) -> bytes:
-    exe = shutil.which("firefox")
+    exe = plataforma.buscar_programa("firefox")
     if not exe:
-        raise RuntimeError("Firefox no esta instalado (se usa para las capturas)")
-    with tempfile.TemporaryDirectory(prefix="klem-captura-") as d:
+        raise RuntimeError("Firefox no esta instalado (se usa para las capturas)"
+                           + (": winget install Mozilla.Firefox" if WINDOWS else ""))
+    # en Windows Firefox tarda un poco en soltar su perfil despues de cerrarse
+    with tempfile.TemporaryDirectory(prefix="klem-captura-", ignore_cleanup_errors=WINDOWS) as d:
         perfil, salida = Path(d) / "perfil", Path(d) / "captura.png"
         perfil.mkdir()
         perfil_captura(perfil, puerto_app)
-        pr = await asyncio.create_subprocess_exec(
-            exe, "--headless", "--no-remote", "--profile", str(perfil), f"--window-size={ancho},{alto}",
-            "--screenshot", str(salida), url, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
-            env=dict(os.environ, MOZ_HEADLESS="1", MOZ_CRASHREPORTER_DISABLE="1"), start_new_session=True)
+        pr = popen_hijo([exe, "--headless", "--no-remote", *(["--wait-for-browser"] if WINDOWS else []),
+                         "--profile", str(perfil), f"--window-size={ancho},{alto}", "--screenshot", str(salida), url],
+                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                        env=dict(os.environ, MOZ_HEADLESS="1", MOZ_CRASHREPORTER_DISABLE="1"))
         try:
-            await asyncio.wait_for(pr.wait(), timeout=60)
-        except (asyncio.TimeoutError, asyncio.CancelledError):
-            with contextlib.suppress(ProcessLookupError):
-                os.killpg(pr.pid, 9)
-            raise
+            fin = time.time() + 60
+            while pr.poll() is None:
+                if time.time() > fin:
+                    raise asyncio.TimeoutError
+                await asyncio.sleep(0.1)
+        finally:
+            plataforma.matar_grupo(pr)
         if not salida.exists():
             raise RuntimeError("Firefox no pudo sacar la captura (la pagina no cargo?)")
         return salida.read_bytes()
@@ -88,10 +92,11 @@ async def _levantar_servidor(ctx, comando: str) -> tuple[subprocess.Popen, int]:
     raiz = esp.raices[0] if esp.raices else Path.cwd()
     puerto = _puerto_libre()
     linea = comando.replace("{puerto}", str(puerto))
+    if hc_exige_permiso() and not await ctx.pedir_permiso("Levantar un servidor", f"Carpeta: {raiz}\n\n{linea}"):
+        raise RuntimeError("el usuario no lo aprobo (en Windows los comandos no se pueden encerrar)")
     args, _ = esp.args_encierro(linea, raiz)
-    pr = subprocess.Popen(args, cwd=str(raiz), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                          stdin=subprocess.DEVNULL, start_new_session=True, env=dict(os.environ, PUERTO=str(puerto),
-                                                                                       PORT=str(puerto)))
+    pr = popen_hijo(args, cwd=str(raiz), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                    stdin=subprocess.DEVNULL, env=dict(os.environ, PUERTO=str(puerto), PORT=str(puerto)))
     for _ in range(60):                                   # hasta 30 s para que abra el puerto
         if pr.poll() is not None:
             err = (pr.stderr.read() or b"").decode("utf-8", "replace")[-1500:]
@@ -104,8 +109,7 @@ async def _levantar_servidor(ctx, comando: str) -> tuple[subprocess.Popen, int]:
 
 
 def _cerrar_servidor(pr: subprocess.Popen) -> None:
-    with contextlib.suppress(ProcessLookupError, OSError):
-        os.killpg(pr.pid, 9)
+    plataforma.matar_grupo(pr)
     with contextlib.suppress(Exception):
         pr.wait(timeout=5)
 

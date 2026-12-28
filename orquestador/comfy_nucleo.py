@@ -10,6 +10,7 @@ import json
 import os
 import random
 import re
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -17,17 +18,16 @@ from urllib.parse import urlencode
 
 import httpx
 
+if str(Path(__file__).resolve().parent) not in sys.path:      # Open WebUI carga este archivo suelto
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plataforma  # noqa: E402
+
 
 def _ruta_os(p):
     """Convierte rutas viejas con letra de disco ('D:\\IA\\...') de las valvulas en '/mnt/d/IA/...' (KLEM_DISCOS)."""
     if not isinstance(p, str):
         return p
-    discos = {k.strip().upper(): v.strip() for k, _, v in
-              (x.partition("=") for x in os.environ.get("KLEM_DISCOS", "D=/mnt/d").split(";") if "=" in x)}
-    m = re.match(r"^([A-Za-z]):[\\/](.*)$", p)
-    if not m or m.group(1).upper() not in discos:
-        return p
-    return str(Path(discos[m.group(1).upper()]) / m.group(2).replace("\\", "/"))
+    return plataforma.ruta_os(p)
 
 
 class _Valvulas:
@@ -887,7 +887,7 @@ class Nucleo:
         except Exception as e:
             return f"No pude leer las voces: {e}"
         if not v.get("instalada"):
-            return "La voz no esta instalada. Dile al usuario que corra 'bash linux/instalar-multimedia.sh voz' en la carpeta Klem Orchestrator."
+            return f"La voz no esta instalada. Dile al usuario que corra '{plataforma.instalador('voz', True)}' en la carpeta Klem Orchestrator."
         lineas = []
         for p in v["propias"]:
             d = p.get("descripcion") or ""

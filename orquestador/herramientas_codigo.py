@@ -19,33 +19,25 @@ import sys
 import time
 from pathlib import Path
 
-DISCOS = {k.strip().upper(): v.strip() for k, _, v in
-          (x.partition("=") for x in os.environ.get("KLEM_DISCOS", "D=/mnt/d").split(";") if "=" in x)}
+if str(Path(__file__).resolve().parent) not in sys.path:      # Open WebUI carga este archivo suelto
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plataforma  # noqa: E402
+from plataforma import WINDOWS, ruta_os  # noqa: E402
 
-
-def ruta_os(p):
-    """Convierte 'D:\\IA\\...' (configuraciones viejas con letra de disco) en '/mnt/d/IA/...' segun KLEM_DISCOS."""
-    if not isinstance(p, str):
-        return p
-    m = re.match(r"^([A-Za-z]):[\\/](.*)$", p.strip().strip('"'))
-    if not m or m.group(1).upper() not in DISCOS:
-        return p
-    return str(Path(DISCOS[m.group(1).upper()]) / m.group(2).replace("\\", "/"))
-
-
-SISTEMA = "Pop!_OS 24.04 (base Ubuntu, escritorio COSMIC), terminal bash; el comando es python3 (no python)"
+SISTEMA = f"{plataforma.SISTEMA}, {plataforma.TERMINAL}"
 AQUI = Path(__file__).resolve().parent
 KLEM = AQUI.parent
 CONFIG = KLEM / "programador.json"
 SKILLS = KLEM / "skills"
 DOCS_GODOT = KLEM / "docs" / "godot"
+INSTALAR_GIT = "winget install Git.Git" if WINDOWS else "sudo apt install git"
 NOTAS = ("NOTAS-IA.md", "AGENTS.md", "README.md")
 
 IGNORAR = {".git", "node_modules", "__pycache__", ".venv", "venv", ".godot", ".import", ".ia-respaldos",
            "build", "dist", ".gradle", ".idea", ".vs", "bin", "obj", "Library", "Temp"}
-BORRAR = re.compile(r"(?i)(^|[\s;|&(])(rm|rmdir|unlink|shred|wipefs|mkfs(\.\w+)?|"
-                    r"git\s+clean|git\s+reset|git\s+rm|git\s+restore|git\s+stash\s+(drop|clear)|"
-                    r"git\s+checkout\s+(--|\.)|git\s+push\s+.*--force|git\s+branch\s+-D)(?=[\s;|&)]|$)")
+_GIT_PIERDE = (r"git\s+clean|git\s+reset|git\s+rm|git\s+restore|git\s+stash\s+(drop|clear)|"
+               r"git\s+checkout\s+(--|\.)|git\s+push\s+.*--force|git\s+branch\s+-D")
+BORRAR = re.compile(r"(?i)(^|[\s;|&(])(rm|rmdir|unlink|shred|wipefs|mkfs(\.\w+)?|" + _GIT_PIERDE + r")(?=[\s;|&)]|$)")
 GIT_DEJAR_DE_SEGUIR = re.compile(r"\bgit\s+rm\b(?=[^;&|\n]*\s--cached\b)[^;&|\n]*")   # el archivo sigue en el disco
 # Aunque el chat este en modo automatico, esto siempre pide permiso: cambia el sistema (no solo tus carpetas), sale del
 # PC o baja y ejecuta codigo de internet. (Borrar sigue bloqueado aparte: BORRAR.) Instalar programas NO: para eso esta
@@ -57,6 +49,27 @@ PEDIR_SIEMPRE = re.compile(
     r"|\bdd\b[^\n]*\bof=|\bsystemctl\b(?![^;&|\n]*--user)|\b(apt|apt-get|dpkg|snap|flatpak|dnf|pacman)\s+(remove|purge|"
     r"autoremove|uninstall|-r|-P)\b|\bgit\s+push\b|\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(ba|z|fi)?sh\b"
     r"|\bchmod\s+(-R\s+)?[0-7]*7[0-7]*\s+/(\s|$)|>\s*/(etc|usr|boot|sys|proc)/|>\s*/dev/(?!null\b)|\bpip3?\s+install\b[^\n]*--break-system-packages")
+
+if WINDOWS:
+    # Los mismos filtros para PowerShell y cmd. "del" y "ri" solo al comienzo de un comando: "la carpeta del juego" no borra.
+    BORRAR = re.compile(
+        r"(?i)((^|[;|&({\n])\s*(rm|rmdir|rd|del|erase|ri|clc|unlink)(?=[\s;|&)}/]|$)"
+        r"|\b(remove-item|clear-content|clear-recyclebin|remove-itemproperty|format-volume|clear-disk|remove-partition)\b"
+        r"|\bcmd(\.exe)?\s+/c\s+[\"']?\s*(del|erase|rd|rmdir|format)\b|\.delete\(|\[io\.(file|directory)\]::delete"
+        r"|\brobocopy\b[^\n]*\s/(mir|purge)\b|(^|[\s;|&(])(" + _GIT_PIERDE + r")(?=[\s;|&)]|$))")
+    CON_CLAVE = re.compile(r"(?i)(^|[\s;|&({])(runas|gsudo|sudo)(?=\s|$)|-verb\s+[\"']?runas\b")
+    PEDIR_SIEMPRE = re.compile(
+        r"(?i)(^|[;|&({\n])\s*(runas|gsudo|sudo|shutdown|stop-computer|restart-computer|diskpart|bcdedit|netsh|schtasks|sc\.exe|"
+        r"reg(\.exe)?|icacls|takeown|attrib|taskkill|stop-process|spps|kill|msiexec|start-process|saps|start|invoke-expression|"
+        r"iex|mshta|rundll32|regsvr32|wscript|cscript|certutil|bitsadmin|wmic|invoke-wmimethod|invoke-cimmethod|"
+        r"(new|set|start|stop|restart)-service|(register|new|set)-scheduledtask\w*|set-executionpolicy|"
+        r"(new|set)-itemproperty|enable-\w+|disable-\w+|(set|add)-mppreference|setx|powershell|pwsh|cmd|wsl)(?=[\s;|&)]|$)"
+        r"|-verb\s+[\"']?runas\b|\bgit\s+push\b"
+        r"|\b(winget|choco|scoop)\s+(install|uninstall|remove|upgrade|import)\b"
+        # correr algo recien bajado
+        r"|(downloads|descargas|\\temp\\|\$env:te?mp\b)[^\n;|]*\.(exe|msi|bat|cmd|ps1|vbs|js|py|jar|scr)\b"
+        # que algo arranque solo despues
+        r"|\\startup\b|currentversion\\run|\$profile\b")
 
 SENALES = re.compile(r"(^|[\s;|&(`$])(kill|killall|pkill)(?=[\s;|&)]|$)")
 _ABI_LANDLOCK: int | None = None
@@ -126,7 +139,10 @@ def partes_de_comando(comando: str) -> list[str]:
 
 
 def programas_descargados(comando: str, cwd, proyectos=()) -> list[Path]:
-    """Lo que el comando ejecuta desde Descargas o /tmp (no lo que solo copia, lista o descomprime)."""
+    """Lo que el comando ejecuta desde Descargas o /tmp (no lo que solo copia, lista o descomprime). En Windows no se puede
+    cortar la red a un programa: correr algo bajado siempre pregunta (PEDIR_SIEMPRE)."""
+    if WINDOWS:
+        return []
     import shlex
     hallados: list[Path] = []
     actual = Path(cwd)
@@ -165,9 +181,22 @@ def programas_descargados(comando: str, cwd, proyectos=()) -> list[Path]:
     return hallados
 
 
+def exige_permiso() -> bool:
+    """True si aqui no se puede encerrar un comando y por eso ninguno corre sin que una persona lo apruebe. Es lo normal en
+    Windows (no hay Landlock ni bwrap). El usuario lo puede cambiar a mano, sabiendo que un comando podra tocar todo lo que
+    el puede tocar: "encierro": {"sinEncierro": true} en orquestador.json."""
+    if not WINDOWS:
+        return False
+    enc = config_encierro() if callable(config_encierro) else None
+    return not (enc or {}).get("sinEncierro")
+
+
 def escanear(archivos: list[Path]) -> tuple[str, list[Path]]:
     """Pasa ClamAV y deja en cuarentena lo detectado. Devuelve (nota para el modelo, archivos detectados). No detectar nada
-    NO significa que sea seguro, y un error nunca se informa como limpio."""
+    NO significa que sea seguro, y un error nunca se informa como limpio. En Windows no hace falta: el antivirus del
+    sistema revisa cada archivo al escribirlo y al abrirlo."""
+    if WINDOWS:
+        return "", []
     archivos = [a for a in archivos if a.is_file()]
     nuevos = [a for a in archivos if _ESCANEADOS.get(str(a)) != (a.stat().st_mtime, a.stat().st_size)]
     if not nuevos:
@@ -229,6 +258,10 @@ def recien_bajados(cwd: Path, desde: float, tope: int = 200) -> list[Path]:
 
 
 config_encierro = globals().get("config_encierro")      # un reload no lo deja en None ni un instante
+# (comando, carpeta) -> bool. Lo pone el orquestador: pregunta en la app y espera, para lo que corre sin chat (autopiloto)
+pedir_aprobacion = globals().get("pedir_aprobacion")
+SIN_APROBAR = ("No corri el comando: en Windows no se puede encerrar y nadie lo aprobo. Sigue sin el (revisa leyendo el "
+               "codigo) y di que falto comprobarlo.")
 # sudo + no_new_privs no anda: el instalador acotado corre fuera del encierro, pero SOLO solo y sin nada encadenado
 # (klem-instalar valida cada nombre de paquete como root)
 SOLO_INSTALAR = re.compile(r"\s*sudo\s+(-n\s+)?klem-instalar(\s+[A-Za-z0-9][A-Za-z0-9_.:+-]*)+\s*")
@@ -249,7 +282,7 @@ DEFECTO = {
         r"node --check\b", r"npx tsc --noEmit\b", r"npm (test|run (build|lint|test))\b",
         r"dotnet (build|test)\b",
         r"godot\S* --headless .*(--quit|--check-only)",
-    ],
+    ] if not WINDOWS else [],            # sin encierro, compilar o probar tambien pregunta; aqui puedes agregar los tuyos
     "maxCaracteres": 14000,
     "segundosComando": 180,
 }
@@ -836,7 +869,7 @@ class Espacio:
     def _git(self, base: Path, *args: str, timeout: int = 60) -> tuple[int, str]:
         exe = shutil.which("git")
         if not exe:
-            return 127, "git no esta instalado en este PC (el usuario puede instalarlo con: sudo apt install git)"
+            return 127, f"git no esta instalado en este PC (el usuario puede instalarlo con: {INSTALAR_GIT})"
         r = subprocess.run([exe, "-c", "core.quotepath=false", *args], cwd=str(base), capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=timeout)
         return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
@@ -910,7 +943,7 @@ class Espacio:
         destino = self.ruta(str(base / rel))
         exe = shutil.which("git")
         if not exe:
-            return "git no esta instalado en este PC (sudo apt install git)"
+            return f"git no esta instalado en este PC ({INSTALAR_GIT})"
         r = subprocess.run([exe, "show", f"{v}:{rel}"], cwd=str(base), capture_output=True, timeout=60)
         if r.returncode:
             return f"Error: {(r.stderr or b'').decode('utf-8', 'replace')[:400]}"
@@ -1013,7 +1046,7 @@ class Espacio:
     def senales_encerradas() -> bool:
         """El encierro esta activo y el kernel aisla las senales (Landlock ABI >= 6)."""
         enc = config_encierro() if callable(config_encierro) else None
-        if not enc or not enc.get("activo", True) or not ENCIERRO.exists():
+        if WINDOWS or not enc or not enc.get("activo", True) or not ENCIERRO.exists():
             return False
         global _ABI_LANDLOCK
         if _ABI_LANDLOCK is None:
@@ -1104,9 +1137,25 @@ class Espacio:
                 actual += ch
         return partes + [actual]
 
+    # PowerShell: solo consultas, sin nada que ejecute dentro de un argumento
+    LECTURA_WIN = re.compile(r"(?i)^(get-(childitem|content|item|location|date|process|filehash|help)|gci|ls|dir|gc|cat|type|"
+                             r"set-location|cd|sl|pwd|select-string|sls|findstr|test-path|resolve-path|select-object|select|"
+                             r"sort-object|sort|measure-object|measure|format-table|ft|format-list|fl|out-string|write-output|"
+                             r"echo|where\.exe|whoami|hostname|nvidia-smi|git\s+(status|diff|log|show|branch))(\s|$)")
+
+    def _seguro_powershell(self, comando: str) -> bool:
+        if re.search(r"[(){}<>`@&$\[\]]|::", comando):           # subexpresiones, bloques, redirecciones, llamadas
+            return False
+        partes = [x.strip() for x in self._partes(comando) if x.strip()]
+        propios = self.cfg.get("comandosSinConfirmar", [])
+        return bool(partes) and all(self.LECTURA_WIN.match(x) and not re.search(r"(?i)\s--?(o|output)\b", x)
+                                    or any(re.match(p, x, re.IGNORECASE) for p in propios) for x in partes)
+
     def comando_seguro(self, comando: str) -> bool:
         """Corre sin confirmar si TODAS sus partes (separadas por ; | && ||) son comandos de la lista o de solo
         lectura (cd, cat, ls, grep...). Sin redirecciones a archivo (2>&1 si vale)."""
+        if WINDOWS:
+            return self._seguro_powershell((comando or "").strip())
         c = (comando or "").strip().replace("2>&1", "")
         c = re.sub(r"(\d|&)?>>?\s*/dev/null\b", "", c)            # descartar salida no escribe nada
         c = re.sub(r"(^|[;&|]\s*)do\s+", r"\1", c)                # for x in ...; do CMD; done: se revisa CMD
@@ -1122,24 +1171,27 @@ class Espacio:
     def args_encierro(self, comando: str, cwd: Path) -> tuple[list[str], dict | None]:
         """La linea para correr el comando; encerrado si el orquestador lo pide (config_encierro)."""
         enc = config_encierro() if callable(config_encierro) else None
-        if not enc or not enc.get("activo", True) or not ENCIERRO.exists() or SOLO_INSTALAR.fullmatch(comando or ""):
-            return ["bash", "-lc", comando], None
+        if WINDOWS or not enc or not enc.get("activo", True) or not ENCIERRO.exists() or SOLO_INSTALAR.fullmatch(comando or ""):
+            return plataforma.linea_de_comando(comando), None
         escribir = [str(r) for r in getattr(self, "raices", [])] + [str(cwd)]
         escribir += [os.path.expanduser(x) for x in ESCRIBIR_SIEMPRE + list(enc.get("escribir") or [])]
         cfg = {"escribir": escribir, "puertosBloqueados": list(enc.get("puertos") or []),
                "sinRed": bool(programas_descargados(comando, cwd, getattr(self, "raices", []))),
                "taparSesion": enc.get("taparSesion", True), "soloLectura": [os.path.expanduser(x) for x in SOLO_LECTURA]}
-        return [sys.executable, "-I", str(ENCIERRO), json.dumps(cfg), "--", "bash", "-lc", comando], cfg
+        return [sys.executable, "-I", str(ENCIERRO), json.dumps(cfg), "--", *plataforma.linea_de_comando(comando)], cfg
 
     def ejecutar(self, comando: str, carpeta: str = ".", al_iniciar=None, encerrar: bool = True) -> str:
         """al_iniciar(proceso): quien lo llama desde otro hilo puede cortarlo (detener el chat) con matar_comando.
-        encerrar=False solo cuando una persona aprobo ESTE comando (ver encierro.py)."""
+        encerrar=False solo cuando una persona aprobo ESTE comando (ver encierro.py). Donde no se puede encerrar, con
+        encerrar=True se pregunta aqui mismo: asi ningun camino corre algo suelto por haberse olvidado de preguntar."""
         try:
             cwd = self.ruta(carpeta)
         except ValueError as e:
             return f"Error: {e}"
         if not cwd.is_dir():
             return f"Error: {cwd} no es una carpeta"
+        if encerrar and exige_permiso() and not (callable(pedir_aprobacion) and pedir_aprobacion(comando, str(cwd))):
+            return "Error: " + SIN_APROBAR
         t0 = time.time()
         programas = programas_descargados(comando, cwd, getattr(self, "raices", []))
         if programas and encerrar and DESCARGADOR.search(comando or ""):
@@ -1148,15 +1200,13 @@ class Espacio:
         nota_virus, malos = escanear(programas)
         if malos:
             return "Error: no ejecute el programa." + nota_virus
-        args, enc = self.args_encierro(comando, cwd) if encerrar else (["bash", "-lc", comando], None)
+        args, enc = self.args_encierro(comando, cwd) if encerrar else (plataforma.linea_de_comando(comando), None)
         # 28-10: la salida va a un archivo y se espera al COMANDO, no a que se cierre la salida: un servidor de prueba
         # lanzado con & (sin redirigir) dejaba el tubo abierto y el comando "colgado" hasta el tope (10 min). Al
         # terminar se cierra lo que haya quedado corriendo en su grupo de procesos.
-        import signal
         import tempfile
         with tempfile.TemporaryFile() as salida_f:
-            pr = subprocess.Popen(args, cwd=str(cwd), stdout=salida_f, stderr=subprocess.STDOUT,
-                                  stdin=subprocess.DEVNULL, start_new_session=True)
+            pr = plataforma.popen_hijo(args, cwd=str(cwd), stdout=salida_f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
             if al_iniciar:
                 al_iniciar(pr)
             vencido = False
@@ -1164,10 +1214,7 @@ class Espacio:
                 pr.wait(timeout=int(self.cfg.get("segundosComando", 180)))
             except subprocess.TimeoutExpired:
                 vencido = True
-            try:
-                os.killpg(pr.pid, signal.SIGKILL)       # lo que quedo en segundo plano (o todo, si se vencio)
-            except (OSError, ProcessLookupError):
-                pass
+            plataforma.matar_grupo(pr)                  # lo que quedo en segundo plano (o todo, si se vencio)
             pr.wait()
             salida_f.seek(0)
             out = salida_f.read()
@@ -1195,12 +1242,8 @@ class Espacio:
 
     @staticmethod
     def matar_comando(pr) -> None:
-        """Cierra el grupo entero del comando (bash -lc y todo lo que abrio)."""
-        import signal
-        try:
-            os.killpg(pr.pid, signal.SIGKILL)
-        except (OSError, ProcessLookupError):
-            pass
+        """Cierra el grupo entero del comando (la terminal y todo lo que abrio)."""
+        plataforma.matar_grupo(pr)
 
     # ------------------------------------------------------------ docs godot (offline)
     _idx_godot: dict | None = None
@@ -1249,7 +1292,7 @@ class Espacio:
         idx = self._indice_godot()
         if not idx:
             return ("No hay documentacion offline. Pide al usuario que corra una vez "
-                    "'bash linux/instalar-extras.sh docs-godot' en la carpeta de Klem Orchestrator. Mientras, usa la skill godot-4 o leer_pagina_web con docs.godotengine.org/en/stable.")
+                    f"'{plataforma.instalador('docs-godot')}' en la carpeta de Klem Orchestrator. Mientras, usa la skill godot-4 o leer_pagina_web con docs.godotengine.org/en/stable.")
         import xml.etree.ElementTree as ET
         q = (consulta or "").strip()
         clase, _, miembro = q.partition(".")

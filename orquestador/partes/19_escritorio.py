@@ -9,7 +9,6 @@ COSMIC es Wayland: xdotool no sirve. Escribir y apretar teclas va con ydotool 0.
 /dev/uinput, que el usuario ya puede usar por ACL: sin ydotoold). Teclea como teclado "us": las letras con tilde, la n
 con tilde y los signos de apertura salen con la tecla Compose (Ctrl derecho, compose:rctrl en la config de COSMIC)."""
 import configparser
-import signal
 
 GRUPOS_CHAT["escritorio"] = "Controlar el PC: abrir/cerrar programas, escribir, teclas, volumen, musica, bloquear"
 PISTAS_HERRAMIENTAS["escritorio"] = (
@@ -20,7 +19,7 @@ ESQ_ACTIVAR["function"]["description"] = ESQ_ACTIVAR["function"]["description"].
     "medios (", "escritorio (abrir/cerrar programas, volumen, musica), medios (")
 
 ESQ_ESCRITORIO = [
-    _esq("escritorio", "Controla el escritorio del PC (Pop!_OS COSMIC). Acciones:\n"
+    _esq("escritorio", f"Controla el escritorio del PC ({'Windows' if WINDOWS else 'Pop!_OS COSMIC'}). Acciones:\n"
          "apps (lista los programas instalados) | abrir (que=nombre del programa, una url o una carpeta) | "
          "cerrar (que=nombre del programa; pide confirmacion) | volumen (nivel=0-150, o cambio=+10/-10, o silenciar=true/false) | "
          "musica (orden=play, pausa, siguiente, anterior, detener; lo que este sonando: Spotify, el navegador...) | "
@@ -40,6 +39,13 @@ CARPETAS_APPS = [Path("/usr/share/applications"), Path.home() / ".local/share/ap
 # nunca se cierran (el escritorio, el propio Klem, servicios del sistema)
 NO_CERRAR = re.compile(r"^(cosmic|systemd|pipewire|wireplumber|dbus|xwayland|gnome-keyring|python|llama|klem|bash|sh|"
                        r"ssh|sudo|pkexec|login|Xwayland|polkit)", re.I)
+if WINDOWS:
+    NO_CERRAR = re.compile(r"^(explorer|pythonw?|llama|klem|cmd|conhost|powershell|pwsh|windowsterminal|svchost|csrss|dwm|"
+                           r"winlogon|services|lsass|sihost|ctfmon|textinputhost|applicationframehost|searchhost|"
+                           r"startmenuexperiencehost|shellexperiencehost|systemsettings|taskmgr|securityhealth\w*)$", re.I)
+# en Windows "abrir" uno de estos archivos es correrlo: eso va por ejecutar_comando, que pide permiso
+EJECUTABLES = {".exe", ".bat", ".cmd", ".com", ".msi", ".msix", ".ps1", ".vbs", ".js", ".jse", ".wsf", ".hta", ".scr", ".lnk",
+               ".url", ".reg", ".py", ".pyw", ".jar", ".cpl", ".msc", ".appinstaller"}
 ORDENES_MUSICA = {"play": "play", "reanudar": "play", "pausa": "pause", "pausar": "pause", "detener": "stop",
                   "stop": "stop", "siguiente": "next", "anterior": "previous", "alternar": "play-pause"}
 
@@ -59,7 +65,9 @@ def _sin_tildes(t: str) -> str:
 
 
 def apps_instaladas() -> list[dict]:
-    """Programas con ventana (.desktop visibles): [{id, nombre, generico, exec}]."""
+    """Programas con ventana (.desktop visibles, o el menu Inicio): [{id, nombre, generico, exec}]."""
+    if WINDOWS:
+        return escritorio_win.apps_instaladas()
     vistos, salida = set(), []
     for carpeta in CARPETAS_APPS:
         for f in sorted(carpeta.glob("*.desktop")) if carpeta.is_dir() else []:
@@ -89,7 +97,7 @@ def buscar_app(que: str, apps: list[dict]) -> dict | None:
     mejor, puntos = None, 0
     for a in apps:
         nombre, gen = _sin_tildes(a["nombre"]), _sin_tildes(a["generico"])
-        ident = _sin_tildes(a["id"].split(".")[-1])
+        ident = nombre if WINDOWS else _sin_tildes(a["id"].split(".")[-1])
         p = (100 if q in (nombre, ident) else 80 if nombre.startswith(q) or ident.startswith(q) else
              60 if q in nombre or q in ident else 40 if q in gen else 0)
         if p > puntos:
@@ -100,6 +108,8 @@ def buscar_app(que: str, apps: list[dict]) -> dict | None:
 def entorno_grafico() -> dict:
     """El entorno de la sesion grafica (el servicio del orquestador arranca sin WAYLAND_DISPLAY ni DISPLAY)."""
     env = dict(os.environ)
+    if WINDOWS:
+        return env
     try:
         out = subprocess.run(["systemctl", "--user", "show-environment"], capture_output=True, text=True, timeout=5).stdout
         for linea in out.splitlines():
@@ -122,27 +132,42 @@ def _correr(cmd: list) -> tuple[int, str]:
         return 1, str(e)
 
 
+def _lanzar(destino: str, env: dict) -> None:
+    """Abre una url, un archivo o una carpeta con su programa de siempre."""
+    if WINDOWS:
+        plataforma.abrir(destino)
+    else:
+        _abrir_aparte(["xdg-open", destino], env)
+
+
 def _abrir(que: str) -> str:
     env = entorno_grafico()
-    if not env.get("WAYLAND_DISPLAY") and not env.get("DISPLAY"):
+    if not hay_escritorio(env):
         return "No hay sesion grafica abierta en el PC."
     if re.match(r"^(https?://|www\.)", que) or re.match(r"^[\w-]+\.(com|cl|org|net|io|ai|tv)(/|$)", que):
         url = que if que.startswith("http") else "https://" + que
-        _abrir_aparte(["xdg-open", url], env)
+        _lanzar(url, env)
         return f"Abri {url} en el navegador."
     ruta = Path(que).expanduser()
-    if que.startswith(("/", "~")) and ruta.exists():
-        _abrir_aparte(["xdg-open", str(ruta)], env)
+    if (que.startswith(("/", "~")) or WINDOWS and ruta.is_absolute()) and ruta.exists():
+        if WINDOWS and ruta.is_file() and ruta.suffix.lower() in EJECUTABLES:
+            return f"{ruta.name} es un programa: abrirlo es ejecutarlo. Usa ejecutar_comando, que pide permiso."
+        _lanzar(str(ruta), env)
         return f"Abri {ruta}."
     app = buscar_app(que, apps_instaladas())
     if not app:
         return f"No encontre un programa que se llame '{que}'. Usa accion=apps para ver la lista."
-    _abrir_aparte(["gtk-launch", app["id"]], env)
+    if WINDOWS:
+        plataforma.abrir(app["id"])
+    else:
+        _abrir_aparte(["gtk-launch", app["id"]], env)
     return f"Abri {app['nombre']}."
 
 
 def _cerrables(que: str) -> list[tuple[int, str]]:
     """(pid, nombre) de los procesos principales del usuario que calzan con 'que' (por la app o el nombre del proceso)."""
+    if WINDOWS:
+        return escritorio_win.cerrables(que, NO_CERRAR, _sin_tildes)
     q = _sin_tildes(que).strip()
     app = buscar_app(que, apps_instaladas())
     nombres = {q}
@@ -175,12 +200,23 @@ async def _cerrar(ctx, que: str) -> str:
     if not await ctx.pedir_permiso("Cerrar programa", f"Cerrar {', '.join(nombres)}"):
         return "El usuario no quiso cerrarlo."
     for pid, _ in procesos:
-        with contextlib.suppress(OSError):
-            os.kill(pid, signal.SIGTERM)                          # como cerrar la ventana: guarda lo que pueda
+        await asyncio.to_thread(plataforma.cerrar_programa, pid)   # como cerrar la ventana: guarda lo que pueda
+    if WINDOWS:
+        await asyncio.sleep(2)
+        if await asyncio.to_thread(_cerrables, que):
+            return f"Le pedi a {', '.join(nombres)} que se cierre, pero sigue abierto (quiza pregunta si guardar)."
     return f"Cerre {', '.join(nombres)}."
 
 
 def _volumen(a: dict) -> str:
+    if WINDOWS:
+        m = re.match(r"^\s*([+-])?\s*(\d+)", str(a.get("cambio") or ""))
+        try:
+            nivel, mudo = escritorio_win.volumen(int(a["nivel"]) if a.get("nivel") is not None else None,
+                                                 int((m.group(1) or "+") + m.group(2)) if m else None, a.get("silenciar"))
+        except (OSError, ValueError) as e:
+            return f"No pude cambiar el volumen: {e}"
+        return f"Volumen: {nivel}%" + (" (silenciado)" if mudo else "")
     sink = "@DEFAULT_AUDIO_SINK@"
     if a.get("silenciar") is not None:
         _correr(["wpctl", "set-mute", sink, "1" if a["silenciar"] else "0"])
@@ -199,6 +235,8 @@ def _volumen(a: dict) -> str:
 
 def _musica(orden: str) -> str:
     o = ORDENES_MUSICA.get(_sin_tildes(orden).strip(), "play-pause")
+    if WINDOWS:                                  # las teclas multimedia: play y pausa son la misma
+        return escritorio_win.teclas(o if o in ("next", "previous", "stop") else "play-pause") or f"Hecho ({o})."
     cod, out = _correr(["playerctl", o])
     if cod:
         return "No hay nada reproduciendo musica o video ahora." if "No players" in out else f"playerctl: {out[:200]}"
@@ -218,6 +256,8 @@ def _escribir(texto: str) -> str:
     """Escribe por tramos: lo ASCII de una vez y cada letra especial con Compose. Los saltos de linea pasan a espacios
     (escribirlos seria apretar Enter sin confirmar) y un guion inicial va como tecla (ydotool lo leeria como opcion)."""
     texto = re.sub(r"[\r\n\t]+", " ", texto)
+    if WINDOWS:
+        return escritorio_win.escribir(texto)
     tramo = ""
     for c in texto + "\0":
         if c != "\0" and c.isascii() and c.isprintable():
@@ -238,6 +278,8 @@ def _escribir(texto: str) -> str:
 
 
 def _teclas(teclas: str) -> str:
+    if WINDOWS:
+        return escritorio_win.teclas(teclas)
     for combo in teclas.split():
         if err := _ydotool("key", "--delay", "60", combo):
             return err
@@ -269,18 +311,22 @@ async def herramienta_escritorio(ctx, a: dict) -> str:
             return "El usuario no quiso cerrar nada. No aprietes teclas para averiguar cosas: preguntale o usa otra herramienta."
         err = await asyncio.to_thread(_escribir, texto) if accion == "escribir" else await asyncio.to_thread(_teclas, teclas)
         if not err and accion == "escribir" and a.get("enter"):
-            err = await asyncio.to_thread(_ydotool, "key", "--delay", "60", "enter")
+            err = await asyncio.to_thread(_teclas, "enter")
         return err or ("Escrito." if accion == "escribir" else f"Apretado: {teclas}.")
     if accion == "volumen":
         return await asyncio.to_thread(_volumen, a)
     if accion == "musica":
         return await asyncio.to_thread(_musica, str(a.get("orden") or ""))
+    if accion == "bloquear" and WINDOWS:
+        return "Pantalla bloqueada." if escritorio_win.bloquear() else "No pude bloquear la pantalla."
     if accion == "bloquear":
         cod, out = await asyncio.to_thread(_correr, ["loginctl", "lock-session"])
         return "Pantalla bloqueada." if not cod else f"No pude bloquear: {out[:200]}"
     if accion == "suspender":
         if not await ctx.pedir_permiso("Suspender el PC", "Suspender el PC ahora"):
             return "El usuario no quiso suspenderlo."
+        if WINDOWS:
+            return "Suspendiendo." if await asyncio.to_thread(escritorio_win.suspender) else "No pude suspender el PC."
         cod, out = await asyncio.to_thread(_correr, ["systemctl", "suspend"])
         return "Suspendiendo." if not cod else f"No pude suspender: {out[:200]}"
     return f"Accion desconocida: {accion}"
@@ -308,16 +354,52 @@ async def ejecutar_herramienta_chat(ctx, nombre: str, a: dict) -> tuple[str, lis
 
 # ---------------------------------------------------------------- control por voz (servicio klem-oido) desde la app
 def oido_activo() -> bool:
+    if WINDOWS:
+        p = servicios.get("oido")
+        return bool(p and p.poll() is None)
     try:
         return subprocess.run(["systemctl", "--user", "is-active", "--quiet", "klem-oido"], timeout=5).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
 
 
+def _oido_windows(encender: bool) -> str:
+    """Sin systemd: es un hijo mas del orquestador, y "oidoAuto" en orquestador.json lo vuelve a abrir al arrancar."""
+    datos = carpeta_ia("oidoDir", "oido")
+    py = python_servicio("oido", datos)
+    if not py.exists():
+        return f"no instalado ({plataforma.instalador('oido', True)})"
+    guardar_config({"oidoAuto": encender})
+    if not encender:
+        matar_arbol(servicios.pop("oido", None))
+        return "apagado"
+    if oido_activo():
+        return "escuchando"
+    if not puerto_abierto(PUERTO_HABLA):
+        iniciar_servicio("habla")
+    datos.mkdir(parents=True, exist_ok=True)
+    servicios["oido"] = popen_hijo(
+        [str(py), str(KLEM / "servicios" / "oido.py")], cwd=str(KLEM),
+        env=dict(os.environ, OIDO_DATOS=str(datos), KLEM_URL=f"http://127.0.0.1:{PUERTO}", PYTHONUNBUFFERED="1"),
+        stdout=open(LOGDIR / "oido.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT)
+    return "escuchando"
+
+
+if WINDOWS:
+    _al_iniciar_sin_oido = al_iniciar
+
+    async def al_iniciar():                        # noqa: F811  (en Linux lo abre systemd)
+        await _al_iniciar_sin_oido()
+        if leer_config().get("oidoAuto"):
+            gestor.evento("oido: " + await asyncio.to_thread(oido_poner, True))
+
+
 def oido_poner(encender: bool) -> str:
     """Enciende o apaga el control por voz y lo deja asi al reiniciar (enable/disable). Necesita habla (Whisper+Kokoro)."""
+    if WINDOWS:
+        return _oido_windows(encender)
     if not (Path.home() / ".config/systemd/user/klem-oido.service").exists():
-        return "no instalado (bash linux/instalar-multimedia.sh oido)"
+        return f"no instalado ({plataforma.instalador('oido', True)})"
     if encender and not puerto_abierto(PUERTO_HABLA):
         iniciar_servicio("habla")
     p = subprocess.run(["systemctl", "--user", "enable" if encender else "disable", "--now", "klem-oido"],
@@ -338,8 +420,8 @@ def detener_servicio(nombre: str) -> str:            # noqa: F811
 
 
 # ---------------------------------------------------------------- ajustes del control por voz (la app los cambia)
-# Viven en ~/.config/klem/oido.json (junto al id del chat "Voz"); oido.py los relee antes de cada respuesta.
-OIDO_CONF = Path.home() / ".config" / "klem" / "oido.json"
+# Viven en ~/.config/klem/oido.json, o %APPDATA%\\Klem\\oido.json (junto al id del chat "Voz"); oido.py los relee antes de cada respuesta.
+OIDO_CONF = plataforma.carpeta_config() / "oido.json"
 OIDO_DEFECTO = {"motor": "qwen", "vozQwen": "Serena", "vozKokoro": "ef_dora"}
 FRASE_PRUEBA = "Hola, soy Klem. Así sueno cuando te respondo por voz."
 

@@ -1,9 +1,9 @@
-"""Parte de orquestador.py: los modelos en la RAM (la cache de archivos de Linux).
+"""Parte de orquestador.py: los modelos en la RAM (la cache de archivos del sistema).
 
 Cargar un modelo cuyo archivo ya esta en la cache es mucho mas rapido que leerlo del disco (medido 26-10:
-Tiel 29 s desde el disco -> 5 s desde la RAM; Bonsai 27B 7,5 -> 3,1 s). Linux ya guarda lo ultimo que se leyo, pero
+Tiel 29 s desde el disco -> 5 s desde la RAM; Bonsai 27B 7,5 -> 3,1 s). El sistema ya guarda lo ultimo que se leyo, pero
 32 GB no alcanzan para todos los modelos y al cargar uno se pierde otro. Aqui:
-- en_ram(): cuanto de un archivo esta en la cache (mincore).
+- en_ram(): cuanto de un archivo esta en la cache (mincore; en Windows se estima, ver plataforma.estimar_en_ram).
 - Se anota cada pedido por modelo (uso_modelos.json) para saber cuales usas mas.
 - En reposo, mantener_ram() lee a la RAM los mas usados que quepan, con prioridad de disco "idle".
 - Si un pedido espera turno para otro modelo, ese se empieza a calentar al tiro (parte 01, Turno.tomar).
@@ -16,12 +16,13 @@ import math
 import mmap as _mmap
 import threading
 
-_libc = ctypes.CDLL("libc.so.6", use_errno=True)
-_libc.mmap.restype = ctypes.c_void_p
-_libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
-_libc.munmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
-_libc.mincore.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p]
-_libc.syscall.argtypes = [ctypes.c_long, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+if not WINDOWS:
+    _libc = ctypes.CDLL("libc.so.6", use_errno=True)
+    _libc.mmap.restype = ctypes.c_void_p
+    _libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
+    _libc.munmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+    _libc.mincore.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p]
+    _libc.syscall.argtypes = [ctypes.c_long, ctypes.c_int, ctypes.c_int, ctypes.c_int]
 USO_MODELOS = LOGDIR / "uso_modelos.json"
 VIDA_USO = 6 * 3600              # un pedido de hace 6 h pesa 1/e de uno de ahora
 ram_estado: dict = {"calentando": None, "cancelar": False, "uso": None, "ultimo_pedido": 0.0}
@@ -29,6 +30,8 @@ ram_estado: dict = {"calentando": None, "cancelar": False, "uso": None, "ultimo_
 
 def en_ram(ruta) -> tuple[int, int]:
     """(bytes en la cache, tamano) de un archivo. No lo lee: solo pregunta al kernel que paginas tiene."""
+    if WINDOWS:
+        return plataforma.estimar_en_ram(ruta)
     tam = os.path.getsize(ruta)
     if tam == 0:
         return 0, 0
@@ -118,11 +121,9 @@ def puntaje(mid: str, ahora_: float | None = None) -> float:
 
 def presupuesto_ram(reserva_gb: float | None = None) -> int:
     """Bytes de cache que pueden ocupar los modelos sin apretar al resto del sistema."""
-    info = dict(l.split(":", 1) for l in Path("/proc/meminfo").read_text().splitlines() if ":" in l)
-    kb = lambda k: int(info[k].split()[0]) * 1024
-    fijo = kb("MemTotal") - kb("MemAvailable")              # lo que no se puede soltar (programas, ComfyUI...)
+    _, disponible = plataforma.memoria()                    # sin lo que no se puede soltar (programas, ComfyUI...)
     reserva = leer_config().get("ramReservaGB", 5) if reserva_gb is None else reserva_gb
-    return max(0, kb("MemTotal") - fijo - int(float(reserva) * 2**30))
+    return max(0, disponible - int(float(reserva) * 2**30))
 
 
 def plan_ram(modelos: list[dict], actual: dict | None, presupuesto: int, tamanos: dict) -> list[dict]:
@@ -150,9 +151,13 @@ def plan_ram(modelos: list[dict], actual: dict | None, presupuesto: int, tamanos
 
 
 # ---------------------------------------------------------------- calentar
-def _prioridad_idle() -> None:
-    """Este hilo lee el disco solo cuando nadie mas lo usa (ioprio clase idle): no frena al modelo que esta corriendo."""
+def _prioridad_idle(archivo) -> None:
+    """Se lee el disco solo cuando nadie mas lo usa: no frena al modelo que esta corriendo. Linux: este hilo (ioprio
+    clase idle). Windows: ese archivo."""
     try:
+        if WINDOWS:
+            plataforma.lectura_sin_apuro(archivo)
+            return
         _libc.syscall(251, 1, threading.get_native_id(), 3 << 13)     # ioprio_set(IOPRIO_WHO_PROCESS, tid, IDLE)
     except Exception:
         pass
@@ -160,11 +165,11 @@ def _prioridad_idle() -> None:
 
 def _leer_archivos(archivos: list[Path], hasta: int | None = None) -> int:
     """Lee los archivos (o sus primeros `hasta` bytes en total) para que queden en la cache del kernel."""
-    _prioridad_idle()
     buf = bytearray(16 * 2**20)
     vista, leidos = memoryview(buf), 0
     for f in archivos:
         with open(f, "rb", buffering=0) as fh:
+            _prioridad_idle(fh)
             while not ram_estado["cancelar"] and (hasta is None or leidos < hasta):
                 n = fh.readinto(vista)
                 if not n:

@@ -121,14 +121,16 @@ AVISOS_CONFIG: list = []
 
 def aviso_respaldo(carpeta: Path | None = None, dias: int = 3) -> list:
     """Si el respaldo diario deja de funcionar, nadie se entera hasta que hace falta."""
-    carpeta = carpeta or Path(os.environ.get("KLEM_RESPALDOS") or "/mnt/d/IA/respaldos-klem")
+    carpeta = carpeta or plataforma.respaldos()
     if not carpeta.parent.is_dir():              # sin el disco de datos ya hay otros avisos
         return []
     hechos = sorted(carpeta.glob("20??-??-??_????/chats.sqlite3"), key=lambda f: f.parent.name)
     if not hechos:
-        return [f"No hay respaldos de los chats en {carpeta}: corre bash linux/respaldar.sh --activar"]
+        return [f"No hay respaldos de los chats en {carpeta}: corre "
+                + ("klem respaldar --activar" if WINDOWS else "bash linux/respaldar.sh --activar")]
     edad = (time.time() - hechos[-1].stat().st_mtime) / 86400
-    return [f"El ultimo respaldo de los chats tiene {edad:.0f} dias: revisa systemctl --user status klem-respaldo"] if edad > dias else []
+    return [f"El ultimo respaldo de los chats tiene {edad:.0f} dias: revisa "
+            + ("la tarea 'Klem respaldo' del Programador de tareas" if WINDOWS else "systemctl --user status klem-respaldo")] if edad > dias else []
 
 
 def revisar_configuracion() -> list:
@@ -156,9 +158,10 @@ def revisar_configuracion() -> list:
         if mid not in ids:
             out.append(f"El rol '{rol}' apunta a '{mid}', que no esta en modelos.json")
     if not ffmpeg_exe():
-        out.append("No encuentro ffmpeg (Medios no podra convertir ni recortar): sudo apt install ffmpeg")
+        out.append("No encuentro ffmpeg (Medios no podra convertir ni recortar): "
+                   + ("winget install Gyan.FFmpeg" if WINDOWS else "sudo apt install ffmpeg"))
     try:
-        for disco in sorted({str(HOME), *(str(v) for v in DISCOS.values())}):
+        for disco in sorted({str(HOME), *(str(v) for v in DISCOS.values()), *([str(IA_BASE)] if WINDOWS else [])}):
             if Path(disco).exists():
                 libre = shutil.disk_usage(disco).free / 2**30
                 if libre < 15:
@@ -169,7 +172,8 @@ def revisar_configuracion() -> list:
 
 
 async def al_iniciar():
-    global gestor
+    global gestor, BUCLE
+    BUCLE = asyncio.get_running_loop()
     gestor = Gestor()
     cargar_recortes()
     gestor.evento("Orquestador iniciado")
@@ -181,9 +185,9 @@ async def al_iniciar():
         gestor.evento(f"No pude revisar la configuracion: {e}")
     cfg = leer_config()
     crudo = leer_json(CONFIG, {})
-    propios_linux = set(crudo.get("linux") or {})          # no subir lo de la seccion "linux" a lo comun
+    propios = set(seccion_propia(crudo))          # no subir lo de la seccion "linux" / "windows" a lo comun
     escribir_json(CONFIG, dict(crudo, **{k: cfg[k] for k in ("roles", "ajustes", "autoarranque", "descargarTrasMinutos",
-                  "abrirPanel", "accesoRed", "consultas") if k not in propios_linux}))   # conserva claveRed, mediosDir, etc.
+                  "abrirPanel", "accesoRed", "consultas") if k not in propios}))   # conserva claveRed, mediosDir, etc.
     for nombre, activo in cfg["autoarranque"].items():
         if activo:
             res = await asyncio.to_thread(iniciar_servicio, nombre)
@@ -220,7 +224,8 @@ def main() -> None:
                 return
         except Exception:
             pass
-        print(f"El puerto {PUERTO} lo usa otro programa (mira cual con:  ss -ltnp 'sport = :{PUERTO}').")
+        print(f"El puerto {PUERTO} lo usa otro programa: "
+              + (", ".join(f"{n} (pid {p})" for n, p in plataforma.quien_escucha(PUERTO)) or "no pude ver cual"))
         if sys.stdin and sys.stdin.isatty():
             input("Enter para cerrar")
         sys.exit(1)

@@ -56,7 +56,7 @@ def h3_lora_de(clave: str) -> str:
 
 
 def ffmpeg_exe() -> str:
-    return shutil.which("ffmpeg") or ""
+    return plataforma.buscar_programa("ffmpeg")
 
 
 def h3_a_vr180(url: str) -> tuple[str, str]:
@@ -288,7 +288,7 @@ async def generar_h3(prompt: str, segundos: float = 5, calidad: str = "normal", 
     if vr180:                                   # VR180 3D para el Quest: tamano nativo del LoRA (768p, 21:9)
         lv = h3_lora_de("vr180")
         if not lv:
-            raise RuntimeError("Falta el LoRA VR180 (corre: bash linux/instalar-extras.sh loras-h3)")
+            raise RuntimeError(f"Falta el LoRA VR180 (corre: {plataforma.instalador('loras-h3')})")
         if all(l["nombre"] != lv for l in loras):
             loras.append({"nombre": lv, "fuerza": 1.0})
         ancho, alto, orientacion = 1536, 672, ""
@@ -297,7 +297,7 @@ async def generar_h3(prompt: str, segundos: float = 5, calidad: str = "normal", 
     if video_ref:                               # cambiar a una persona del video por el personaje de la imagen
         ls = h3_lora_de("character_swap") or h3_lora_de("swap")
         if not ls:
-            raise RuntimeError("Falta el LoRA de cambio de personaje (corre: bash linux/instalar-extras.sh loras-h3)")
+            raise RuntimeError(f"Falta el LoRA de cambio de personaje (corre: {plataforma.instalador('loras-h3')})")
         if not imagen:
             raise RuntimeError("Para cambiar un personaje sube tambien la imagen del personaje nuevo")
         if all(l["nombre"] != ls for l in loras):

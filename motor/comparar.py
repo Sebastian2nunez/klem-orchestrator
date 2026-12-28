@@ -28,7 +28,7 @@ PRUEBAS = c.KLEM / "pruebas"
 PUERTO = 8092
 TOPE_PENSAR = 3000
 STRATA_DIR = Path(c.os.environ.get("ORQ_STRATA_DIR", str(c.IA_LINUX / "Strata")))
-STRATA_PY = c.os.environ.get("ORQ_STRATA_PY", str(STRATA_DIR / ".venv" / "bin" / "python"))
+STRATA_PY = c.os.environ.get("ORQ_STRATA_PY", str(c.plataforma.python_de(STRATA_DIR / ".venv")))
 LETRAS = "ABCDEFGHIJ"
 
 

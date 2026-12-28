@@ -4,28 +4,29 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
-import signal
 import statistics
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 import httpx
 
 KLEM = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(KLEM / "orquestador"))
+import plataforma  # noqa: E402  (lo que cambia entre Linux y Windows)
+from plataforma import DISCOS, WINDOWS, ruta_os  # noqa: E402,F401
 MODFILE = KLEM / "modelos.json"
 ORQ_CFG = KLEM / "orquestador" / "orquestador.json"
 LAB = KLEM / "laboratorio"
-IA_LINUX = Path(os.environ.get("KLEM_IA_LINUX", str(Path.home() / "ia")))
-LLAMA_EXE = os.environ.get("ORQ_LLAMA_EXE", str(IA_LINUX / "llama-prism" / "build" / "bin" / "llama-server"))
-LLAMA_RAPIDO = os.environ.get("ORQ_LLAMA_RAPIDO", str(IA_LINUX / "llama-kernel" / "build" / "bin" / "llama-server"))
-LLAMA_MAINLINE = os.environ.get("ORQ_LLAMA_MAINLINE", str(IA_LINUX / "llama.cpp" / "build" / "bin" / "llama-server"))
+IA_LINUX = plataforma.IA_BASE               # ~/ia (o KLEM_IA), tambien en Windows; el nombre es de cuando solo habia Linux
+LLAMA_EXE = os.environ.get("ORQ_LLAMA_EXE") or plataforma.binario_llama(IA_LINUX / "llama-prism")
+LLAMA_RAPIDO = os.environ.get("ORQ_LLAMA_RAPIDO") or plataforma.binario_llama(IA_LINUX / "llama-kernel")
+LLAMA_MAINLINE = os.environ.get("ORQ_LLAMA_MAINLINE") or plataforma.binario_llama(IA_LINUX / "llama.cpp")
 PUERTO_ORQ = int(os.environ.get("ORQ_PUERTO", "8080"))
-DISCOS = {k.strip().upper(): v.strip() for k, _, v in
-          (x.partition("=") for x in os.environ.get("KLEM_DISCOS", "D=/mnt/d").split(";") if "=" in x)}
 
+plataforma.colores_consola()
 COLORES = {"cian": "36", "verde": "32", "amarillo": "33", "rojo": "31", "blanco": "1"}
 
 
@@ -59,16 +60,6 @@ def fin(texto: str, codigo: int = 1) -> None:
     raise SystemExit(codigo)
 
 
-def ruta_os(p):
-    """'D:\\IA\\...' (configuraciones viejas) -> '/mnt/d/IA/...' (igual que el orquestador)."""
-    if not isinstance(p, str):
-        return p
-    m = re.match(r"^([A-Za-z]):[\\/](.*)$", p)
-    if not m or m.group(1).upper() not in DISCOS:
-        return p
-    return str(Path(DISCOS[m.group(1).upper()]) / m.group(2).replace("\\", "/"))
-
-
 def leer_json(ruta: Path, defecto):
     try:
         return json.loads(ruta.read_text(encoding="utf-8-sig"))
@@ -83,12 +74,13 @@ def leer_modelos() -> dict:
 def guardar_modelos(datos: dict) -> None:
     tmp = MODFILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(MODFILE)
+    plataforma.reemplazar(tmp, MODFILE)
 
 
 def modelo(mid: str) -> dict | None:
     for m in leer_modelos().get("modelos", []):
         if m.get("id") == mid:
+            m = plataforma.con_afinado(m)
             return {k: ruta_os(v) if k in ("archivo", "mmproj", "mtp", "config") else v for k, v in m.items()}
     return None
 
@@ -126,7 +118,7 @@ _ayudas: dict[str, str] = {}
 def ayuda(exe: str) -> str:
     if exe not in _ayudas:
         try:
-            r = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=30)
+            r = subprocess.run([exe, "--help"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
             _ayudas[exe] = r.stdout + r.stderr
         except Exception:
             _ayudas[exe] = ""
@@ -161,21 +153,12 @@ def vram() -> tuple[int, int]:
 
 
 def puerto_ocupado(puerto: int) -> list[tuple[str, int]]:
-    """(nombre, pid) de lo que escucha en un puerto (ss)."""
-    try:
-        out = subprocess.run(["ss", "-ltnpH", f"sport = :{puerto}"], capture_output=True, text=True, timeout=10).stdout
-        return [(n, int(p)) for n, p in re.findall(r'\("([^"]+)",pid=(\d+)', out)]
-    except Exception:
-        return []
+    """(nombre, pid) de lo que escucha en un puerto."""
+    return plataforma.quien_escucha(puerto)
 
 
 def matar_en_puerto(puerto: int, nombres=("llama", "python", "strata")) -> None:
-    for nombre, pid in puerto_ocupado(puerto):
-        if nombre.lower().startswith(nombres):
-            try:
-                os.kill(pid, signal.SIGKILL)
-            except OSError:
-                pass
+    plataforma.matar_por_puerto(puerto, nombres)
 
 
 def liberar_orquestador(que_hace: str) -> None:
@@ -208,8 +191,8 @@ class Servidor:
         matar_en_puerto(self.puerto)          # una prueba colgada de una corrida anterior
         self.log.parent.mkdir(parents=True, exist_ok=True)
         with open(self.log, "w", encoding="utf-8", errors="replace") as f:
-            self.proc = subprocess.Popen(self.args, cwd=self.cwd, stdout=f, stderr=subprocess.STDOUT,
-                                         stdin=subprocess.DEVNULL, start_new_session=True)
+            self.proc = plataforma.popen_hijo(self.args, cwd=self.cwd, stdout=f, stderr=subprocess.STDOUT,
+                                              stdin=subprocess.DEVNULL)
         return self
 
     def esperar(self) -> bool:
@@ -236,17 +219,12 @@ class Servidor:
         return r.json()
 
     def __exit__(self, *exc) -> None:
-        if self.proc and self.proc.poll() is None:
-            try:
-                os.killpg(self.proc.pid, signal.SIGTERM)
-                self.proc.wait(timeout=10)
-            except Exception:
-                try:
-                    os.killpg(self.proc.pid, signal.SIGKILL)
-                except OSError:
-                    pass
+        if self.proc:
+            plataforma.matar_arbol(self.proc, amable=10)
         time.sleep(3)                          # que la tarjeta suelte la memoria
 
 
 def python_para_tests() -> str:
+    if WINDOWS:                                # "python3" ahi suele ser el atajo de la tienda, que no corre nada
+        return plataforma.python_actual()
     return shutil.which("python3") or shutil.which("python") or ""

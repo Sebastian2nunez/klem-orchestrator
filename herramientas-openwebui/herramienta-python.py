@@ -9,6 +9,7 @@ import ast
 import base64
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -66,11 +67,23 @@ PELIGROSO_NORMAL = re.compile(r"\b(shutil\.rmtree|os\.remove|os\.unlink|os\.rmdi
 PAQUETE_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]*(\[[A-Za-z0-9_,.\-]+\])?([<>=!~]=?[A-Za-z0-9_.*+\-]+(,[<>=!~]=?[A-Za-z0-9_.*+\-]+)*)?$")
 
 
+WINDOWS = os.name == "nt"
+
+
+async def _permitido(llamar, titulo: str, texto: str) -> bool:
+    """En Windows no hay encierro: nada corre sin que el usuario lo vea y diga que si."""
+    if not WINDOWS:
+        return True
+    if llamar is None:
+        return False
+    return bool(await llamar({"type": "confirmation", "data": {"title": titulo, "message": f"```\n{texto[:4000]}\n```"}}))
+
+
 class Tools:
     class Valves(BaseModel):
-        python: str = Field(str(Path.home() / "ia" / "venvs" / "calc" / "bin" / "python"),
+        python: str = Field(str(Path.home() / "ia" / "venvs" / "calc" / ("Scripts/python.exe" if WINDOWS else "bin/python")),
                             description="Python con numpy, pandas, matplotlib y sympy (si no existe, usa el de Open WebUI)")
-        carpeta: str = Field("/mnt/d/IA/calc/trabajo", description="Donde se ejecuta el codigo y quedan los archivos que crea")
+        carpeta: str = Field(str(Path.home() / "ia" / "calc" / "trabajo") if WINDOWS else "/mnt/d/IA/calc/trabajo", description="Donde se ejecuta el codigo y quedan los archivos que crea")
         segundos: int = Field(300, description="Tiempo maximo por ejecucion (descargas grandes: subelo)")
         permisos: str = Field("amplio", description="amplio = descarga, extrae, ejecuta comandos e instala librerias; "
                                                      "solo borra/mueve dentro de su carpeta. normal = solo calculos (como antes)")
@@ -140,7 +153,7 @@ class Tools:
         except Exception as e:
             return "Archivos: " + ", ".join(n for n, _ in lista) + f" (no pude ver su contenido: {e})"
 
-    async def instalar_libreria(self, paquetes: str, __event_emitter__=None) -> str:
+    async def instalar_libreria(self, paquetes: str, __event_emitter__=None, __event_call__=None) -> str:
         """
         Instala librerias de Python (pip) en el Python de la IA para usarlas despues en ejecutar_python.
         Ejemplos: "requests", "py7zr rarfile", "yt-dlp", "pdfplumber pymupdf", "python-docx", "beautifulsoup4 lxml".
@@ -154,6 +167,8 @@ class Tools:
         if not lista or malos:
             return "Nombres de paquete no validos: " + ", ".join(malos or ["(vacio)"])
         py = self.valves.python if Path(self.valves.python).exists() else sys.executable
+        if not await _permitido(__event_call__, "Instalar librerias de Python", " ".join(lista)):
+            return "El usuario no aprobo la instalacion."
         uv = Path(shutil.which("uv") or "/no/hay/uv")
         if __event_emitter__:
             await __event_emitter__({"type": "status", "data": {"description": "Instalando " + " ".join(lista) + "...", "done": False}})
@@ -171,7 +186,7 @@ class Tools:
                 await __event_emitter__({"type": "status", "data": {"description": "Instalacion terminada", "done": True}})
         return ("Instalado: " if r.returncode == 0 else "FALLO la instalacion: ") + " ".join(lista) + "\n" + texto
 
-    async def ejecutar_python(self, codigo: str, __event_emitter__=None, __files__=None) -> str:
+    async def ejecutar_python(self, codigo: str, __event_emitter__=None, __files__=None, __event_call__=None) -> str:
         """
         Ejecuta codigo Python y devuelve lo que imprime. Usala SIEMPRE para cuentas, porcentajes, fechas, conversiones,
         estadisticas, tablas o cualquier numero exacto (no calcules de cabeza), y para graficos con matplotlib
@@ -190,13 +205,14 @@ class Tools:
             return ("No permitido: " + ("ese comando puede danar el sistema o el disco." if amplio else
                     "con permisos 'normal' este Python solo hace calculos y graficos."))
         py = self.valves.python if Path(self.valves.python).exists() else sys.executable
+        if not await _permitido(__event_call__, "Ejecutar Python", codigo):
+            return "El usuario no aprobo el codigo."
         base = Path(self.valves.carpeta)
         trabajo = base / (time.strftime("%Y%m%d_%H%M%S_") + uuid.uuid4().hex[:4])
         trabajo.mkdir(parents=True, exist_ok=True)
         subidos = set()
         for nombre, ruta in self._archivos(__files__):          # los archivos del chat, por su nombre
             try:
-                import shutil
                 shutil.copy2(ruta, trabajo / nombre)
                 subidos.add(nombre)
             except Exception:

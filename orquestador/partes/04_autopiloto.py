@@ -8,11 +8,50 @@ nombres (como si fueran un solo archivo), asi que aqui se usa todo lo definido e
 MODELO_REINTENTOS = 2
 
 
+BUCLE: asyncio.AbstractEventLoop | None = None       # el del servidor (lo pone al_iniciar): para preguntar desde otro hilo
+APROBADOS: dict = {}                                 # (comando, carpeta) -> hasta cuando vale el si
+HORAS_APROBADO = 12
+
+
+def hc_exige_permiso() -> bool:
+    """True en Windows: no hay encierro, asi que todo comando pregunta (herramientas_codigo.exige_permiso)."""
+    return _hc().exige_permiso()
+
+
+def aprobacion_de_comando(comando: str, carpeta: str) -> bool:
+    """Pregunta en la app (y en el celular) si se puede correr un comando que no va a ir encerrado, y espera la respuesta
+    hasta 5 minutos. Se llama desde el hilo que iba a correrlo. El si vale 12 h para ESE comando en ESA carpeta: el
+    autopiloto repite la misma comprobacion muchas veces."""
+    clave = (comando.strip(), carpeta)
+    if APROBADOS.get(clave, 0) > time.time():
+        return True
+    if BUCLE is None or not BUCLE.is_running():
+        return False
+
+    async def preguntar() -> bool:
+        ap = avisos.nueva_aprobacion("Ejecutar comando", f"Carpeta: {carpeta}\n\n{comando}\n\nCorre sin encierro (Windows no "
+                                     f"lo tiene). El si vale {HORAS_APROBADO} horas para este mismo comando aqui.")
+        fin = time.time() + 300
+        while time.time() < fin and ap["estado"] == "pendiente":
+            await asyncio.sleep(0.7)
+        if ap["estado"] == "pendiente":
+            ap["estado"] = "no"
+        return ap["estado"] == "si"
+    try:
+        si = asyncio.run_coroutine_threadsafe(preguntar(), BUCLE).result(330)
+    except Exception:
+        return False
+    if si:
+        APROBADOS[clave] = time.time() + HORAS_APROBADO * 3600
+    return si
+
+
 def _hc():
     import importlib
     import herramientas_codigo as hc
     hc = importlib.reload(hc)
     hc.config_encierro = config_encierro         # lo que corre sin aprobacion va encerrado (encierro.py)
+    hc.pedir_aprobacion = aprobacion_de_comando  # y donde no se puede encerrar (Windows), pregunta
     return hc
 
 
@@ -286,7 +325,7 @@ class Autopiloto:
         anteriores = [t for t in plan["tareas"] if t["estado"] == "hecha" and t.get("nota")][-3:]
         sistema = (
             "Eres un programador experto trabajando SOLO, sin el usuario, en una tarea de un plan mas grande. "
-            "Pop!_OS 24.04 (base Ubuntu, escritorio COSMIC), bash; el comando es python3. Tienes herramientas para leer, buscar y editar archivos del proyecto, leer skills y "
+            f"{plataforma.SISTEMA}, {plataforma.TERMINAL}. Tienes herramientas para leer, buscar y editar archivos del proyecto, leer skills y "
             "documentacion, ejecutar comandos de verificacion y anotar en NOTAS-IA.md.\n"
             "Reglas:\n"
             "1. Haz SOLO esta tarea; no adelantes otras del plan. Si descubres algo necesario para despues, anotalo.\n"

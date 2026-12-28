@@ -4,7 +4,6 @@ toda la tarjeta a un juego: nada vuelve a cargar hasta salir del modo).
 No se importa sola: orquestador.py carga todas las partes EN ORDEN en un mismo espacio de
 nombres (como si fueran un solo archivo), asi que aqui se usa todo lo definido en las partes anteriores.
 asegurar() (parte 02) e iniciar_servicio() (parte 09) miran modo_estado para no cargar nada en modo juego."""
-import signal
 
 modo_estado = {"modo": "normal", "cerrados": [], "liberado": 0}
 NOMBRES_PROCESO = {"discord": "Discord", "steam": "steam", "spotify": "spotify"}     # nombre real del proceso
@@ -16,6 +15,8 @@ _RESTAURAR: dict = {}      # lo que hay que devolver al salir del modo (no se mu
 
 def _procesos_de(nombre: str) -> list[tuple[int, list[str]]]:
     """(pid, argv) de los procesos del usuario cuyo nombre es exactamente `nombre`."""
+    if WINDOWS:                              # solo el principal, con la ruta del programa
+        return [(pid, [ruta]) for pid in escritorio_win.principales(nombre) if (ruta := plataforma.ruta_proceso(pid))]
     salida, uid = [], os.getuid()
     for d in Path("/proc").iterdir():
         if not d.name.isdigit():
@@ -31,6 +32,8 @@ def _procesos_de(nombre: str) -> list[tuple[int, list[str]]]:
 
 
 def _entorno_de(pid: int) -> dict:
+    if WINDOWS:
+        return {}                            # hay un solo escritorio: no hace falta copiarlo
     try:
         crudo = Path(f"/proc/{pid}/environ").read_bytes().decode(errors="replace")
         return dict(l.split("=", 1) for l in crudo.split("\0") if "=" in l)
@@ -41,6 +44,9 @@ def _entorno_de(pid: int) -> dict:
 def _abrir_aparte(cmd: list, env: dict) -> None:
     """Abre un programa que NO debe morir si se reinicia el servicio del orquestador (systemd mata todo lo que
     cuelga de el), con el entorno grafico que tenia el programa original (DISPLAY, etc.)."""
+    if WINDOWS:
+        popen_libre(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
     visibles = {k: v for k, v in env.items()
                 if k in ("DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS")}
     plano = dict(env={**os.environ, **env} if env else None, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -102,6 +108,8 @@ def _perfil_s76(poner: str | None = None) -> str | None:
 
 def _perfil_energia(poner: str | None = None) -> str | None:
     """Perfil de energia (power-profiles-daemon o system76-power, sin sudo). Sin argumento: el actual; con argumento: lo cambia."""
+    if WINDOWS:
+        return escritorio_win.plan_energia(poner)
     if not shutil.which("powerprofilesctl"):
         return _perfil_s76(poner) if shutil.which("system76-power") else None
     try:
@@ -125,7 +133,8 @@ def _poner_rendimiento(cfg: dict, restaurar: dict, avisos: list, compositor: boo
     if cfg.get("perfil", True):
         previo = _perfil_energia()
         if previo is None:
-            avisos.append("Sin power-profiles-daemon ni system76-power no cambio el perfil de energia")
+            avisos.append("No pude leer el plan de energia de Windows" if WINDOWS else
+                          "Sin power-profiles-daemon ni system76-power no cambio el perfil de energia")
         elif previo != "performance":
             if _perfil_energia("performance"):
                 restaurar["perfil"] = previo
@@ -149,13 +158,15 @@ def modo_ia_activar() -> dict:
         if n.lower() in PROTEGIDOS or proc.lower() in PROTEGIDOS:
             avisos.append(f"No cierro {n}: la interfaz de la IA corre en el navegador")
             continue
+        if WINDOWS and proc == "steam" and escritorio_win.juego_de_steam():
+            avisos.append("No cierro Steam: hay un juego abierto")
+            continue
         for pid, argv in _procesos_de(proc):
             if any(a.startswith("--type=") for a in argv):
                 continue                      # hijos de un Electron/Chromium: se cierran con el principal
             env = _entorno_de(pid)
-            try:
-                os.kill(pid, signal.SIGTERM)
-            except OSError:
+            # en Windows Discord y Spotify con la X solo se esconden (y siguen usando la tarjeta): se terminan
+            if not plataforma.cerrar_programa(pid, forzar=WINDOWS):
                 continue
             restaurar["cerrados"].append({"nombre": n, "argv": argv, "env": env})
             if n not in cerrados:
@@ -184,7 +195,7 @@ def restaurar_modo() -> None:
         vistos.add(c["nombre"])
         if any(not any(a.startswith("--type=") for a in av) for _, av in _procesos_de(NOMBRES_PROCESO.get(c["nombre"].lower(), c["nombre"]))):
             continue                          # ya lo volviste a abrir tu
-        exe = shutil.which(c["nombre"]) or (c["argv"][0] if c["argv"] else "")
+        exe = (c["argv"][0] if WINDOWS and c["argv"] else shutil.which(c["nombre"])) or (c["argv"][0] if c["argv"] else "")
         if exe:
             try:
                 _abrir_aparte([exe], c["env"])
@@ -266,6 +277,9 @@ EXCLUIR_APPS = {"250820", "1070560", "1391110", "1628350", "1493710", "228980", 
 def juego_de_steam() -> str:
     """AppId del juego de Steam abierto ('' si no hay ninguno)."""
     excluir = EXCLUIR_APPS | {str(x) for x in leer_config().get("modoJuegoExcluir", [])}
+    if WINDOWS:
+        app = escritorio_win.juego_de_steam()
+        return "" if app in excluir else app
     for _, argv in _procesos_de("reaper"):
         if "SteamLaunch" not in argv:
             continue

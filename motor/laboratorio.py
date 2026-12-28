@@ -445,7 +445,8 @@ def aplicar(solo: str = "") -> None:
     cfg = c.leer_json(c.ORQ_CFG, {})
     ajustes = cfg.setdefault("ajustes", {})
     cambio_aj = False
-    for m in datos.get("modelos", []):
+    for original in datos.get("modelos", []):
+        m = c.plataforma.con_afinado(json.loads(json.dumps(original)))
         f = ultimo_csv(m["id"])
         if not f or m.get("motor") == "strata" or (solo and m["id"] != solo):
             continue
@@ -461,10 +462,11 @@ def aplicar(solo: str = "") -> None:
         if notas:
             m["laboratorio"] = time.strftime("%Y-%m-%d") + ": " + "; ".join(notas)
             cambios.append(f"- {m['nombre']}: " + "; ".join(notas))
+        c.plataforma.separar_afinado(original, m)
     c.guardar_modelos(datos)
     if cambio_aj:                                  # ajustes del orquestador (MTP con la cache de expertos)
         c.ORQ_CFG.with_suffix(".tmp").write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
-        c.ORQ_CFG.with_suffix(".tmp").replace(c.ORQ_CFG)
+        c.plataforma.reemplazar(c.ORQ_CFG.with_suffix(".tmp"), c.ORQ_CFG)
     c.say("\n=== Aplicado a modelos.json ===", "cian")
     c.say("\n".join(cambios) or "(no habia resultados)")
     c.say("\nRecarga el modelo para usarlo. El boton 'Ngram' de la app sigue mandando por sobre esto.")

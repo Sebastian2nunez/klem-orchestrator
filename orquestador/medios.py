@@ -24,6 +24,9 @@ import httpx
 from fastapi import Request
 from fastapi.responses import FileResponse, JSONResponse
 
+import plataforma
+
+INSTALAR_FFMPEG = "winget install Gyan.FFmpeg" if plataforma.WINDOWS else "sudo apt install ffmpeg"
 EXT_VIDEO = {".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".flv", ".wmv", ".3gp", ".ts", ".mpeg", ".mpg"}
 EXT_AUDIO = {".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".opus", ".wma"}
 EXT_IMAGEN = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
@@ -87,7 +90,7 @@ def hms(s: float) -> str:
 def ffmpeg(*args, timeout: int = 3600) -> str:
     exe = D["ffmpeg"]()
     if not exe:
-        raise RuntimeError("No encuentro ffmpeg. Instalalo con:  sudo apt install ffmpeg  y reinicia el orquestador.")
+        raise RuntimeError(f"No encuentro ffmpeg. Instalalo con:  {INSTALAR_FFMPEG}  y reinicia el orquestador.")
     r = subprocess.run([exe, "-hide_banner", "-y", *[str(a) for a in args]], capture_output=True, text=True,
                        encoding="utf-8", errors="replace", timeout=timeout)
     if r.returncode != 0:
@@ -98,7 +101,7 @@ def ffmpeg(*args, timeout: int = 3600) -> str:
 def info(f: Path) -> dict:
     exe = D["ffmpeg"]()
     if not exe:
-        raise RuntimeError("No encuentro ffmpeg. Instalalo con:  sudo apt install ffmpeg  y reinicia el orquestador.")
+        raise RuntimeError(f"No encuentro ffmpeg. Instalalo con:  {INSTALAR_FFMPEG}  y reinicia el orquestador.")
     err = subprocess.run([exe, "-hide_banner", "-i", str(f)], capture_output=True, text=True, encoding="utf-8",
                          errors="replace").stderr
     m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", err)
@@ -545,7 +548,7 @@ def separador_instalado() -> bool:
 async def _separar(f: Path, aviso) -> tuple[Path, Path]:
     """(voz.wav, fondo.wav) de un audio o video, con Demucs en la tarjeta (40 s de audio en ~7 s)."""
     if not separador_instalado():
-        raise RuntimeError("falta el separador de voz: bash linux/instalar-multimedia.sh separar")
+        raise RuntimeError(f"falta el separador de voz: {plataforma.instalador('separar', True)}")
     b = _separar_dir()
     nuevo = D["klem"] / "servicios" / "separar_voz.py"           # que la copia del disco de datos no quede vieja
     if nuevo.is_file() and nuevo.read_bytes() != (b / "separar_voz.py").read_bytes():
@@ -610,7 +613,7 @@ async def _rvc(aviso_txt: str, aviso, *args) -> None:
     b = _rvc_base()
     python = D["python_servicio"]("rvc", b)
     if not python.is_file() or not (b / "Applio" / "core.py").is_file():
-        raise RuntimeError("falta RVC: bash linux/instalar-multimedia.sh rvc")
+        raise RuntimeError(f"falta RVC: {plataforma.instalador('rvc', True)}")
     aviso(aviso_txt)
     r = await asyncio.to_thread(subprocess.run, [str(python), "core.py", *map(str, args)], cwd=str(b / "Applio"),
                                 capture_output=True, text=True, errors="replace")
@@ -928,7 +931,7 @@ async def a_modelo_3d(d: dict, aviso) -> dict:
                 if r.status_code != 200:
                     texto = r.text
                     if "not in" in texto and ("trellis" in texto or "dino" in texto or "birefnet" in texto):
-                        raise RuntimeError("faltan los modelos de Trellis.2: corre: bash linux/instalar-extras.sh modelo-3d y reinicia ComfyUI")
+                        raise RuntimeError(f"faltan los modelos de Trellis.2: corre: {plataforma.instalador('modelo-3d')} y reinicia ComfyUI")
                     raise RuntimeError("ComfyUI rechazo el trabajo: " + texto[:500])
                 pid = r.json()["prompt_id"]
                 fin = time.monotonic() + 40 * 60
@@ -1054,7 +1057,7 @@ def _progreso_seedvr2(log: Path, seg: float) -> str:
 async def a_mejorar_video(d: dict, aviso) -> dict:
     """Mejora un video (generado o real) con SeedVR2 3B: mas nitidez y detalle, y lo agranda (720/1080/1440 de lado corto)."""
     if not seedvr2_instalado():
-        raise RuntimeError("el escalador de video no esta instalado: corre: bash linux/instalar-extras.sh escalador")
+        raise RuntimeError(f"el escalador de video no esta instalado: corre: {plataforma.instalador('escalador')}")
     f = _video_para_mejorar(d)
     if f.suffix.lower() not in EXT_VIDEO:
         raise RuntimeError("eso no es un video")
@@ -1087,8 +1090,8 @@ async def a_mejorar_video(d: dict, aviso) -> dict:
         aviso(f"Mejorando el video con SeedVR2 a {res}p (la primera vez carga el modelo)...")
         with open(log, "w", encoding="utf-8", errors="replace") as fl:
             entorno = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")   # SeedVR2 imprime emojis
-            proc = subprocess.Popen(args, cwd=str(base / "app"), stdout=fl, stderr=subprocess.STDOUT, env=entorno,
-                                    start_new_session=True)      # grupo propio: Detener cierra tambien a sus hijos
+            # grupo propio: Detener cierra tambien a sus hijos
+            proc = plataforma.popen_hijo(args, cwd=str(base / "app"), stdout=fl, stderr=subprocess.STDOUT, env=entorno)
             _EN_CURSO.update(proc=proc, cancelado=False)
             while proc.poll() is None:
                 await asyncio.sleep(5)
@@ -1131,11 +1134,7 @@ def a_cancelar(d: dict, aviso) -> dict:
     if not proc or proc.poll() is not None:
         return {"texto": "no habia nada corriendo"}
     _EN_CURSO["cancelado"] = True
-    import signal
-    try:
-        os.killpg(proc.pid, signal.SIGKILL)
-    except OSError:
-        proc.kill()
+    plataforma.matar_grupo(proc)
     D["evento"]("Mejorar video: detenido por el usuario")
     return {"texto": "detenido"}
 
@@ -1148,7 +1147,7 @@ def a_descargar(d: dict, aviso) -> dict:
     try:
         import yt_dlp
     except ImportError:
-        raise RuntimeError("falta yt-dlp: .venv/bin/pip install yt-dlp (en la carpeta del proyecto) y reinicia") from None
+        raise RuntimeError("falta yt-dlp: vuelve a correr el instalador de Klem y reinicia") from None
     solo_audio = str(d.get("formato") or "").lower() in ("audio", "mp3", "m4a")
     a, b = segundos(d.get("inicio")), segundos(d.get("fin"))
     base = f"web_{time.strftime('%Y%m%d-%H%M%S')}_{uuid.uuid4().hex[:4]}"

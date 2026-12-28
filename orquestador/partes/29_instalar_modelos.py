@@ -170,7 +170,7 @@ async def _bajar_archivo(repo: str, info: dict, destino: Path, est: dict, url: s
     if problema:
         parcial.unlink(missing_ok=True)
         raise RuntimeError(f"{problema}; descarte lo bajado")
-    os.replace(parcial, destino)
+    plataforma.reemplazar(parcial, destino)
     est["estado"] = "bajando"
 
 

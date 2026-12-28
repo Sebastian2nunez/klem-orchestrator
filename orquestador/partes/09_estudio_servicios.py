@@ -223,6 +223,8 @@ TERMINALES = (("cosmic-term", "--"), ("xfce4-terminal", "-x"), ("gnome-terminal"
 
 
 def hay_escritorio(env: dict) -> bool:
+    if WINDOWS:
+        return plataforma.hay_sesion_grafica()
     return bool(env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"))
 
 
@@ -231,6 +233,8 @@ def abrir_terminal_usuario(comando: str, cwd: Path, motivo: str) -> Path | None:
     contrasena si es sudo: nunca pasa por la app ni por el modelo). Deja la salida y el codigo en la carpeta que
     devuelve; None si no hay escritorio (celular, sin pantalla) o terminal."""
     import shlex
+    if WINDOWS:
+        return _terminal_windows(comando, cwd, motivo)
     term = next(((t, e) for t, e in TERMINALES if shutil.which(t)), None)
     # 02-11: el servicio arranca antes que la sesion: mirar solo os.environ decia "no hay escritorio" con el PC en uso
     env = entorno_grafico()
@@ -257,10 +261,51 @@ read -r -p "  Listo. Enter para cerrar esta ventana " _
     return d
 
 
+def _terminal_windows(comando: str, cwd: Path, motivo: str) -> Path | None:
+    """Lo mismo en Windows: una ventana de PowerShell con el comando a la vista. Si pide ser administrador, el permiso lo
+    pregunta Windows (UAC). El comando va en su propio archivo: nada de lo que traiga se mezcla con este guion."""
+    if not plataforma.hay_sesion_grafica():
+        return None
+    d = LOGDIR / "terminal" / uuid.uuid4().hex[:10]
+    d.mkdir(parents=True)
+    q = lambda x: "'" + str(x).replace("'", "''") + "'"
+    (d / "comando.ps1").write_text(comando + "\n", encoding="utf-8-sig")           # con BOM: PowerShell 5.1 lee tildes
+    (d / "correr.ps1").write_text(f"""$OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+Set-Location -LiteralPath {q(cwd)}
+Write-Host "`n  Klem Orchestrator te pide correr esto en el PC ($({q(motivo)})):`n"
+Get-Content -LiteralPath {q(d / 'comando.ps1')} -Encoding UTF8 | ForEach-Object {{ Write-Host "    $_" }}
+$r = Read-Host "`n  Enter para ejecutarlo o escribe n para cancelar"
+if ($r) {{ Set-Content -LiteralPath {q(d / 'codigo')} cancelado; exit }}
+$global:LASTEXITCODE = 0
+& {q(d / 'comando.ps1')} 2>&1 | Tee-Object -Variable salida | Out-Host
+$ok = $?; $cod = if ($LASTEXITCODE) {{ $LASTEXITCODE }} elseif ($ok) {{ 0 }} else {{ 1 }}
+[IO.File]::WriteAllText({q(d / 'salida.txt')}, ($salida | Out-String))
+Set-Content -LiteralPath {q(d / 'codigo')} $cod
+Read-Host "`n  Listo. Enter para cerrar esta ventana"
+""", encoding="utf-8-sig")
+    pr = plataforma.popen_consola([plataforma.powershell(), "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                                   str(d / "correr.ps1")], cwd=str(cwd))
+
+    def al_cerrar_ventana():                     # cerrar la ventana sin correrlo = cancelado
+        pr.wait()
+        if not (d / "codigo").exists():
+            (d / "codigo").write_text("cancelado", encoding="utf-8")
+    import threading
+    threading.Thread(target=al_cerrar_ventana, daemon=True).start()
+    return d
+
+
 def abrir_consola(script: str, *args: str) -> bool:
     """Abre un script del motor (optimizador, comparador) en una terminal visible, con el Python del orquestador.
     Sin escritorio lo corre en segundo plano y deja la salida en registros/<script>.log. Devuelve False si no pudo."""
-    cmd = [sys.executable, str(KLEM / script), *args]
+    cmd = [plataforma.python_actual(), str(KLEM / script), *args]
+    if WINDOWS and plataforma.hay_sesion_grafica():
+        try:
+            plataforma.popen_consola(cmd, cwd=str(KLEM))
+            return True
+        except OSError as e:
+            gestor.evento(f"No pude abrir {script}: {e}")
+            return False
     # en su propio scope de systemd: si el servicio del orquestador se reinicia, el optimizador sigue (si no, systemd lo
     # mata junto con todo el grupo del servicio, KillMode=control-group)
     aparte = ["systemd-run", "--user", "--scope", "--quiet", "--"] if shutil.which("systemd-run") else []
@@ -317,33 +362,69 @@ async def api_comparar(request: Request):
 
 
 # ---------------------------------------------------------------- servicios externos
+def _comfy_windows() -> tuple[Path, Path, list[str]] | None:
+    """(python, main.py, argumentos extra) del ComfyUI que haya en Windows: el de windows/instalar-extras.cmd comfyui, el
+    portable (python_embeded) o la app de escritorio, que guarda el codigo en un lado y los modelos en otro."""
+    base = COMFY_LINUX / "ComfyUI" if (COMFY_LINUX / "python_embeded").is_dir() else COMFY_LINUX
+    if (base / "main.py").is_file():
+        for py in (os.environ.get("ORQ_COMFY_PY"), python_de(base / ".venv"), python_de(base / "venv"),
+                   COMFY_LINUX / "python_embeded" / "python.exe"):
+            if py and Path(py).is_file():
+                return Path(py), base / "main.py", []
+    datos = Path(os.environ.get("APPDATA") or "") / "ComfyUI"
+    suya = Path(str(leer_json(datos / "config.json", {}).get("basePath") or datos / "no-hay"))
+    for programa in (Path(os.environ.get("LOCALAPPDATA") or "") / "Programs").glob("*omfy*"):
+        principal = programa / "resources" / "ComfyUI" / "main.py"
+        if principal.is_file() and python_de(suya / ".venv").is_file():
+            extra = ["--base-directory", str(suya), "--user-directory", str(suya / "user"),
+                     "--input-directory", str(suya / "input"), "--output-directory", str(suya / "output")]
+            if (datos / "extra_models_config.yaml").is_file():
+                extra += ["--extra-model-paths-config", str(datos / "extra_models_config.yaml")]
+            return python_de(suya / ".venv"), principal, extra
+    return None
+
+
 def comando_comfy_local() -> tuple[list[str], str] | None:
     """Comando para arrancar el ComfyUI de ~/ia/ComfyUI (ORQ_COMFY_DIR), con sus modelos extra si hay yaml."""
-    py, main_py = COMFY_LINUX / ".venv" / "bin" / "python", COMFY_LINUX / "main.py"
-    if not (py.exists() and main_py.exists()):
-        return None
-    args = [str(py), "-s", str(main_py)]
-    yaml = COMFY_LINUX / "extra_model_paths.yaml"
+    extra: list[str] = []
+    if WINDOWS:
+        hallado = _comfy_windows()
+        if not hallado:
+            return None
+        py, main_py, extra = hallado
+    else:
+        py, main_py = python_de(COMFY_LINUX / ".venv"), COMFY_LINUX / "main.py"
+        if not (py.exists() and main_py.exists()):
+            return None
+    args = [str(py), "-s", str(main_py), *extra]
+    yaml = main_py.with_name("extra_model_paths.yaml")
     if yaml.exists():
         args += ["--extra-model-paths-config", str(yaml)]
     # SageAttention (si esta instalado en su venv): medido 23-10 en la RTX 5060, atencion 1,74x mas rapida.
     # "comfySage": false en orquestador.json lo apaga.
-    if leer_config().get("comfySage", True) and any((COMFY_LINUX / ".venv" / "lib").glob("python3*/site-packages/sageattention")):
+    if leer_config().get("comfySage", True) and _tiene_paquete(py, "sageattention"):
         args.append("--use-sage-attention")
     args += ["--listen", "0.0.0.0" if leer_config().get("accesoRed") else "127.0.0.1", "--port", str(PUERTO_COMFY)]
-    return args, str(COMFY_LINUX)
+    return args, str(main_py.parent)
+
+
+def _tiene_paquete(py: Path, nombre: str) -> bool:
+    """Si el entorno de ese python trae un paquete, sin tener que abrirlo."""
+    raiz = py.parent.parent
+    return any(raiz.glob(f"lib/python3*/site-packages/{nombre}")) or any(raiz.glob(f"Lib/site-packages/{nombre}")) \
+        or (py.parent / "Lib" / "site-packages" / nombre).is_dir()
 
 
 def python_freevideo(base: Path) -> str:
     """Python con el que se arranca el ComfyUI de FreeVideo. Lo dice comfy-host.json (<base>/launcher/ en la instalacion
     de ./setup.sh, o <base>/FreeVideo-engine/launcher/). Si no hay, vale orquestador.json -> freevideoPython.
-    Se ignoran los python.exe (restos de una instalacion de Windows)."""
+    En Linux se ignoran los python.exe (restos de una instalacion de Windows)."""
     for ruta in (base / "FreeVideo-engine" / "launcher" / "comfy-host.json", base / "launcher" / "comfy-host.json"):
         try:
             py = str(ruta_os(json.loads(ruta.read_text(encoding="utf-8")).get("python") or ""))
         except Exception:
             continue
-        if py and Path(py).exists() and not py.lower().endswith(".exe"):
+        if py and Path(py).exists() and (WINDOWS or not py.lower().endswith(".exe")):
             return py
     return str(ruta_os(leer_config().get("freevideoPython") or ""))
 
@@ -356,28 +437,26 @@ def iniciar_servicio(nombre: str) -> str:
             return "ya estaba"
         exe = OPENWEBUI_EXE if Path(OPENWEBUI_EXE).exists() else shutil.which("open-webui")
         if not exe:
-            return "no encuentro open-webui (bash linux/instalar-multimedia.sh openwebui)"
+            return f"no encuentro open-webui ({plataforma.instalador('openwebui', True)})"
         # Carpeta fija (Klem Orchestrator): ahi guarda su clave de sesion; si cambia, te cierra la sesion
         # Open WebUI no necesita la tarjeta (sus embeddings van bien en la CPU): sin esto reserva ~100 MB de VRAM
         entorno = dict(os.environ, CUDA_VISIBLE_DEVICES="-1", USE_CUDA_DOCKER="false")
         if os.environ.get("KLEM_WEBUI_DATA"):
             entorno["DATA_DIR"] = os.environ["KLEM_WEBUI_DATA"]
-        servicios["openwebui"] = subprocess.Popen(
+        servicios["openwebui"] = popen_hijo(
             [exe, "serve", "--port", str(PUERTO_WEBUI)], cwd=str(KLEM), env=entorno,
-            stdout=open(LOGDIR / "openwebui.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT,
-            **FLAGS_HIJO)
+            stdout=open(LOGDIR / "openwebui.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT)
         return "iniciando"
     if nombre == "comfyui":
         if puerto_abierto(PUERTO_COMFY):
             return "ya estaba"
         directo = comando_comfy_local()
         if not directo:
-            return f"no encuentro ComfyUI en {COMFY_LINUX} (bash linux/instalar-multimedia.sh comfyui)"
+            return f"no encuentro ComfyUI en {COMFY_LINUX} ({plataforma.instalador('comfyui', True)})"
         args, cwd = directo
-        servicios["comfyui"] = subprocess.Popen(
+        servicios["comfyui"] = popen_hijo(
             args, cwd=cwd,
-            stdout=open(LOGDIR / "comfyui.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT,
-            **FLAGS_HIJO)
+            stdout=open(LOGDIR / "comfyui.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT)
         return "iniciando"
     if nombre == "loralab":
         if puerto_abierto(PUERTO_LORALAB):
@@ -385,11 +464,10 @@ def iniciar_servicio(nombre: str) -> str:
         base = carpeta_ia("loralabDir", "LoRAlab")
         py = python_servicio("loralab", base)
         if not py.exists():
-            return f"LoRAlab no esta instalado (falta {py}): sigue el instalador de Linux de LoRAlab en {base}"
-        servicios["loralab"] = subprocess.Popen(
+            return f"LoRAlab no esta instalado (falta {py}): sigue el instalador de LoRAlab en {base}"
+        servicios["loralab"] = popen_hijo(
             [str(py), str(base / "scripts" / "launcher.py")], cwd=str(base),
-            stdout=open(LOGDIR / "loralab.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT,
-            **FLAGS_HIJO)
+            stdout=open(LOGDIR / "loralab.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT)
         return "iniciando"
     if nombre == "voz":
         if puerto_abierto(PUERTO_VOZ):
@@ -397,17 +475,16 @@ def iniciar_servicio(nombre: str) -> str:
         base = voz_dir()
         py = python_servicio("voz", base)
         if not py.exists() or not (base / "servidor_voz.py").exists():
-            return f"La voz no esta instalada en {base} (corre: bash linux/instalar-multimedia.sh voz)"
+            return f"La voz no esta instalada en {base} (corre: {plataforma.instalador('voz', True)})"
         nuevo = KLEM / "servicios" / "servidor_voz.py"       # igual que habla: la copia del disco de datos quedaba vieja
         try:
             if nuevo.is_file() and nuevo.read_bytes() != (base / "servidor_voz.py").read_bytes():
                 shutil.copy2(nuevo, base / "servidor_voz.py")
         except OSError:
             pass
-        servicios["voz"] = subprocess.Popen(
+        servicios["voz"] = popen_hijo(
             [str(py), str(base / "servidor_voz.py")], cwd=str(base), env=dict(os.environ, HF_HOME=str(base / "hf")),
-            stdout=open(LOGDIR / "voz.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT,
-            **FLAGS_HIJO)
+            stdout=open(LOGDIR / "voz.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT)
         return "iniciando"
     if nombre == "habla":
         if puerto_abierto(PUERTO_HABLA):
@@ -415,20 +492,19 @@ def iniciar_servicio(nombre: str) -> str:
         base = habla_dir()
         py = python_servicio("habla", base)
         if not py.exists() or not (base / "servidor_habla.py").exists():
-            return f"La voz para conversar no esta instalada en {base} (corre: bash linux/instalar-multimedia.sh habla)"
+            return f"La voz para conversar no esta instalada en {base} (corre: {plataforma.instalador('habla', True)})"
         nuevo = KLEM / "servicios" / "servidor_habla.py"     # la copia de /mnt/d/IA/habla quedaba vieja tras cada arreglo
         try:
             if nuevo.is_file() and nuevo.read_bytes() != (base / "servidor_habla.py").read_bytes():
                 shutil.copy2(nuevo, base / "servidor_habla.py")
         except OSError:
             pass
-        servicios["habla"] = subprocess.Popen(
+        servicios["habla"] = popen_hijo(
             [str(py), str(base / "servidor_habla.py")], cwd=str(base),
             env=dict(os.environ, CUDA_VISIBLE_DEVICES="-1", HF_HOME=str(base / "hf"),
                      HABLA_VOZ=str(leer_config().get("hablaVoz", "ef_dora")),
                      HABLA_WHISPER=str(leer_config().get("hablaWhisper", "large-v3-turbo"))),
-            stdout=open(LOGDIR / "habla.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT,
-            **FLAGS_HIJO)
+            stdout=open(LOGDIR / "habla.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT)
         return "iniciando"
     if nombre == "freevideo":
         if puerto_abierto(PUERTO_FREEVIDEO):
@@ -436,14 +512,13 @@ def iniciar_servicio(nombre: str) -> str:
         base = carpeta_ia("freevideoDir", "FreeVideo")
         py = python_freevideo(base)
         if not py or not Path(py).exists():
-            return (f"FreeVideo no esta instalado en {base} (bash linux/instalar-multimedia.sh freevideo, "
+            return (f"FreeVideo no esta instalado en {base} ({plataforma.instalador('freevideo', True)}, "
                     "o pon freevideoPython en orquestador.json)")
-        servicios["freevideo"] = subprocess.Popen(
+        servicios["freevideo"] = popen_hijo(
             [py, "-u", "-B", str(base / "ComfyUI" / "main.py"), "--listen", "127.0.0.1", "--port", str(PUERTO_FREEVIDEO),
              "--disable-auto-launch", "--disable-all-custom-nodes", "--whitelist-custom-nodes", "FreeVideo"],
             cwd=str(base / "ComfyUI"),
-            stdout=open(LOGDIR / "freevideo.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT,
-            **FLAGS_HIJO)
+            stdout=open(LOGDIR / "freevideo.log", "w", encoding="utf-8", errors="replace"), stderr=subprocess.STDOUT)
         return "iniciando"
     return "desconocido"
 
@@ -491,10 +566,20 @@ async def api_log():
 
 
 @app.post("/api/apagar")
-async def api_apagar():
-    """Apaga sin esperar a nadie: aunque un modelo este pensando, se cierra todo al tiro."""
+async def api_apagar(request: Request = None):
+    """Apaga sin esperar a nadie: aunque un modelo este pensando, se cierra todo al tiro. {"guardar": true} (klem detener)
+    guarda antes la memoria del modelo, como hace systemd en Linux: al volver no relee la conversacion."""
+    try:
+        guardar = bool((await request.json()).get("guardar"))
+    except Exception:
+        guardar = False
     gestor.evento("Apagando el orquestador")
     autopiloto.parar = True
+    if guardar and gestor.proc is not None and not gestor.turno.locked():
+        try:
+            await asyncio.wait_for(gestor._guardar_memoria(), 18)
+        except Exception as e:
+            gestor.evento(f"No pude guardar la memoria al cerrar: {type(e).__name__} {e}")
 
     def matar_todo():
         if gestor.proc is not None:

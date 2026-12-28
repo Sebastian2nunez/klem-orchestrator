@@ -22,7 +22,7 @@ def _ro(p):
     if not isinstance(p, str):
         return p
     d = {k.strip().upper(): v.strip() for k, _, v in
-         (x.partition("=") for x in os.environ.get("KLEM_DISCOS", "D=/mnt/d").split(";") if "=" in x)}
+         (x.partition("=") for x in os.environ.get("KLEM_DISCOS", "" if os.name == "nt" else "D=/mnt/d").split(";") if "=" in x)}
     m = re.match(r"^([A-Za-z]):[\\/](.*)$", p)
     return str(Path(d[m.group(1).upper()]) / m.group(2).replace("\\", "/")) if m and m.group(1).upper() in d else p
 
@@ -307,10 +307,10 @@ class Tools:
     # ------------------------------------------------------------ ejecutar
     async def ejecutar_comando(self, comando: str, carpeta: str = ".", __event_emitter__=None, __event_call__=None) -> str:
         """
-        Ejecuta un comando de bash (compilar, correr, tests, git, godot). Los que solo revisan
+        Ejecuta un comando en la terminal (bash en Linux, PowerShell en Windows): compilar, correr, tests, git, godot. Los que solo revisan
         (git status/diff, py_compile, godot --headless --quit...) corren directo; el resto pide confirmacion.
         No uses comandos interactivos ni servidores que nunca terminan. Nunca borra archivos.
-        :param comando: comando de bash
+        :param comando: comando de la terminal
         :param carpeta: carpeta donde ejecutarlo
         """
         esp = self._esp()
@@ -320,11 +320,12 @@ class Tools:
             cwd = esp.ruta(carpeta)
         except ValueError as e:
             return f"Error: {e}"
-        if self.valves.confirmar_comandos and not esp.comando_seguro(comando) and not esp.carpeta_libre(cwd):
+        siempre = sys.modules[type(esp).__module__].exige_permiso()                        # Windows: no hay con que encerrarlo, pregunta siempre
+        if siempre or (self.valves.confirmar_comandos and not esp.comando_seguro(comando) and not esp.carpeta_libre(cwd)):
             if not await self._confirmar(__event_call__, "Ejecutar comando", f"Carpeta: {cwd}\n\n{comando}\n\n¿Permitir?"):
                 return self._no_aprobado("el comando")
         await self._estado(__event_emitter__, f"Ejecutando: {comando[:70]}", False)
-        r = await self._hacer(lambda: esp.ejecutar(comando, carpeta))
+        r = await self._hacer(lambda: esp.ejecutar(comando, carpeta, encerrar=not siempre))
         await self._estado(__event_emitter__, r.split("\n", 1)[0].strip("[]"))
         return r
 

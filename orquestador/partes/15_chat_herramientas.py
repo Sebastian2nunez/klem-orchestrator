@@ -40,7 +40,7 @@ ESQ_WEB = [
 ESQ_TERMINAL = [
     _esq("ejecutar_comando", "Ejecuta un comando en la terminal (compilar, tests, correr, git). Los de solo lectura "
          "corren directo; el resto pide permiso al usuario. Nunca borra archivos. Nada interactivo ni que no termine. "
-         "Lo que corre sin permiso va encerrado (solo escribe en el proyecto, /tmp y caches).",
+         "Lo que corre sin permiso va encerrado (solo escribe en el proyecto, /tmp y caches)." if not WINDOWS else plataforma.QUE_ES_LA_TERMINAL,
          {"comando": _S, "carpeta": _S,
           "pedir_permiso": {"type": "boolean", "description": "true = pedirle permiso al usuario y correrlo sin encierro"}},
          ["comando"]),
@@ -477,11 +477,12 @@ async def _comando(ctx: ContextoChat, a: dict) -> str:
     if not comando:
         return "Falta el comando."
     if esp.comando_bloqueado(comando):
-        return "Bloqueado: borrar no esta permitido y NO se corrio nada de este comando. No lo reintentes: repitelo sin el borrado; si algo estorba, muevelo con mv a para-borrar/ en el proyecto y avisale al usuario."
+        return "Bloqueado: borrar no esta permitido y NO se corrio nada de este comando. No lo reintentes: repitelo sin el borrado; si algo estorba, muevelo a para-borrar/ en el proyecto y avisale al usuario."
     if RX_SERVIDOR_SUELTO.search(comando):              # 28-10: colgaba 10 min por intento (app de inversiones, 2 veces)
         return ("No lo corri: nohup/setsid/disown dejan un servidor vivo y el comando se queda esperando hasta cortarse "
                 "por tiempo (10 min). Para VER la app: mirar_web con 'servidor' (la levanta, captura y la cierra). Para "
                 "probar su API: en UN comando, `servidor & PID=$!; sleep 3; curl ...; kill $PID` (sin nohup/setsid/disown).")
+    sin_encierro = hc_exige_permiso()                    # Windows: no hay con que encerrarlo, pregunta siempre
     try:
         cwd = esp.ruta(carpeta)
     except ValueError as e:
@@ -490,7 +491,7 @@ async def _comando(ctx: ContextoChat, a: dict) -> str:
         return await _con_clave(ctx, comando, cwd)
     siempre = esp.pide_permiso_siempre(comando, ctx.automatico() and esp.senales_encerradas())
     aprobado = False                     # una persona aprobo ESTE comando: corre sin encierro (encierro.py)
-    if siempre or a.get("pedir_permiso") is True or (
+    if siempre or sin_encierro or a.get("pedir_permiso") is True or (
             not esp.comando_seguro(comando) and not esp.carpeta_libre(cwd) and not ctx.automatico()):
         titulo = "Ejecutar comando (cambia el sistema)" if siempre else "Ejecutar comando"
         if not await ctx.pedir_permiso(titulo, f"Carpeta: {cwd}\n\n{comando}"):
@@ -522,7 +523,7 @@ async def _con_clave(ctx: ContextoChat, comando: str, cwd) -> str:
     fin = time.time() + SEGUNDOS_TERMINAL
     while time.time() < fin:
         if (d / "codigo").exists():
-            cod = (d / "codigo").read_text().strip()
+            cod = (d / "codigo").read_text(encoding="utf-8-sig").strip()
             if cod == "cancelado":
                 return "El usuario cancelo el comando en la terminal. No lo repitas igual: preguntale que prefiere."
             try:
@@ -606,4 +607,4 @@ async def ejecutar_herramienta_chat(ctx: ContextoChat, nombre: str, a: dict) -> 
 
 @app.get("/api/chats-herramientas")
 async def api_chat_grupos():
-    return {"grupos": GRUPOS_CHAT}
+    return {"grupos": GRUPOS_CHAT, "preguntaTodo": hc_exige_permiso()}

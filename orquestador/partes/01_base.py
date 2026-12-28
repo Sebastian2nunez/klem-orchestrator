@@ -13,30 +13,27 @@ HOME = Path.home()
 
 PUERTO = int(os.environ.get("ORQ_PUERTO", "8080"))
 PUERTO_MODELO = int(os.environ.get("ORQ_PUERTO_MODELO", "8081"))
-# Discos con letra de las configuraciones viejas (rutas "D:\IA\..."): "D=/mnt/d" los traduce a Linux
-DISCOS = {k.strip().upper(): v.strip() for k, _, v in
-          (x.partition("=") for x in os.environ.get("KLEM_DISCOS", "D=/mnt/d").split(";") if "=" in x)}
-IA_LINUX = Path(os.environ.get("KLEM_IA_LINUX", str(HOME / "ia")))     # donde viven los programas compilados para Linux
+# Lo que cambia entre Linux y Windows (rutas, procesos, puertos, memoria) esta en plataforma.py
+import plataforma
+from plataforma import (DISCOS, FLAGS_HIJO, IA_BASE, WINDOWS, matar_arbol, matar_por_puerto,       # noqa: F401
+                        popen_hijo, popen_libre, puerto_abierto, python_de, ruta_os)
+if WINDOWS:
+    import escritorio_win
+IA_LINUX = IA_BASE                       # nombre viejo: donde viven los programas compilados y los venvs
 
 
-def ruta_os(p):
-    """Convierte 'D:\\IA\\...' (configuraciones de cuando habia Windows) en '/mnt/d/IA/...' segun KLEM_DISCOS.
-    Lo que no es ruta con letra de disco (o de un disco sin montar) queda igual."""
-    if not isinstance(p, str):
-        return p
-    m = re.match(r"^([A-Za-z]):[\\/](.*)$", p)
-    if not m or m.group(1).upper() not in DISCOS:
-        return p
-    return str(Path(DISCOS[m.group(1).upper()]) / m.group(2).replace("\\", "/"))
+def seccion_propia(cfg: dict) -> dict:
+    """La seccion "linux" o "windows" de orquestador.json: lo que solo vale en este sistema."""
+    s = cfg.get(plataforma.SECCION)
+    return s if isinstance(s, dict) else {}
 
 
 def carpeta_ia(clave: str, sub: str, cfg: dict | None = None) -> Path:
     """Carpeta de datos (modelos, kv-cache, medios, voz, FreeVideo...). Manda lo que diga orquestador.json[clave]
-    (o su seccion "linux", que se mantiene por compatibilidad). Si no esta: <disco D>/IA/<sub> si ese disco esta
-    montado (KLEM_DISCOS, por defecto /mnt/d) y si no ~/ia/<sub> (o KLEM_IA_LINUX)."""
+    (o su seccion "linux" / "windows"). Si no esta: <disco D>/IA/<sub> si ese disco esta montado (KLEM_DISCOS, en Linux
+    por defecto /mnt/d) y si no ~/ia/<sub> (o KLEM_IA)."""
     cfg = cfg if cfg is not None else leer_json(CONFIG, {})
-    valor = (cfg.get("linux") or {}).get(clave) if isinstance(cfg.get("linux"), dict) else None
-    valor = valor or cfg.get(clave)
+    valor = seccion_propia(cfg).get(clave) or cfg.get(clave)
     if valor:
         return Path(ruta_os(str(valor)))
     if "D" in DISCOS and Path(DISCOS["D"]).is_dir():
@@ -47,8 +44,8 @@ def carpeta_ia(clave: str, sub: str, cfg: dict | None = None) -> Path:
 def python_servicio(nombre: str, base: Path) -> Path:
     """Python del venv de un servicio (voz, habla, LoRAlab, SeedVR2): ~/ia/venvs/<nombre> (ext4: en el disco NTFS los
     venvs van lentos), o <base>/venv si solo existe ese. Los datos (modelos, voces) siguen en <base>."""
-    propio = IA_LINUX / "venvs" / nombre / "bin" / "python"
-    return propio if propio.exists() or not (base / "venv" / "bin" / "python").exists() else base / "venv" / "bin" / "python"
+    propio, junto = python_de(IA_BASE / "venvs" / nombre), python_de(base / "venv")
+    return propio if propio.exists() or not junto.exists() else junto
 
 
 def rutas_os(obj):
@@ -60,17 +57,18 @@ def rutas_os(obj):
     return ruta_os(obj)
 
 
-LLAMA_EXE = os.environ.get("ORQ_LLAMA_EXE", str(IA_LINUX / "llama-prism" / "build" / "bin" / "llama-server"))
-LLAMA_RAPIDO = os.environ.get("ORQ_LLAMA_RAPIDO", str(IA_LINUX / "llama-kernel" / "build" / "bin" / "llama-server"))
+LLAMA_EXE = os.environ.get("ORQ_LLAMA_EXE") or plataforma.binario_llama(IA_BASE / "llama-prism")
+LLAMA_RAPIDO = os.environ.get("ORQ_LLAMA_RAPIDO") or plataforma.binario_llama(IA_BASE / "llama-kernel", HOME / "llama-kernel")
 # llama.cpp oficial (ggml-org): trae lo nuevo antes que el fork de PrismML (ej. --moe-cache-mib, 07-10-2026), pero no
 # sabe leer los ternarios PTQ1_0 de Bonsai. Se elige por modelo con "binario": "mainline" en modelos.json.
-LLAMA_MAINLINE = os.environ.get("ORQ_LLAMA_MAINLINE", str(IA_LINUX / "llama.cpp" / "build" / "bin" / "llama-server"))
-STRATA_DIR = Path(os.environ.get("ORQ_STRATA_DIR", str(IA_LINUX / "Strata")))
-STRATA_PY = os.environ.get("ORQ_STRATA_PY", str(STRATA_DIR / ".venv" / "bin" / "python"))
-OPENWEBUI_EXE = os.environ.get("ORQ_OPENWEBUI_EXE", str(IA_LINUX / "venv-openwebui" / "bin" / "open-webui"))
-COMFY_LINUX = Path(os.environ.get("ORQ_COMFY_DIR", str(IA_LINUX / "ComfyUI")))
+LLAMA_MAINLINE = os.environ.get("ORQ_LLAMA_MAINLINE") or plataforma.binario_llama(IA_BASE / "llama.cpp")
+STRATA_DIR = Path(os.environ.get("ORQ_STRATA_DIR", str(IA_BASE / "Strata")))
+STRATA_PY = os.environ.get("ORQ_STRATA_PY", str(python_de(STRATA_DIR / ".venv")))
+OPENWEBUI_EXE = os.environ.get("ORQ_OPENWEBUI_EXE", str(plataforma.programa_de(
+    IA_BASE / "venvs" / "openwebui" if WINDOWS else IA_BASE / "venv-openwebui", "open-webui")))
+COMFY_LINUX = Path(os.environ.get("ORQ_COMFY_DIR", str(IA_BASE / "ComfyUI")))
 PUERTO_WEBUI = 3000
-PUERTO_COMFY = 8188
+PUERTO_COMFY = int(os.environ.get("ORQ_PUERTO_COMFY", "8188"))      # la app de escritorio de ComfyUI usa el 8000
 PUERTO_LORALAB = 4990
 PUERTO_FREEVIDEO = 8189
 PUERTO_HABLA = 8192                # habla (Whisper + Kokoro en la CPU, para conversar)
@@ -126,7 +124,7 @@ def leer_json(ruta: Path, defecto):
 def escribir_json(ruta: Path, datos) -> None:
     tmp = ruta.with_suffix(".tmp")
     tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(ruta)
+    plataforma.reemplazar(tmp, ruta)
 
 
 def _norm(x: str) -> str:
@@ -135,7 +133,7 @@ def _norm(x: str) -> str:
 
 def leer_modelos() -> list[dict]:
     """Modelos de modelos.json cuyo archivo existe (o Strata con su config)."""
-    lista = rutas_os(leer_json(MODFILE, {}).get("modelos", []))
+    lista = rutas_os([plataforma.con_afinado(m) for m in leer_json(MODFILE, {}).get("modelos", [])])
     salida = []
     for m in lista:
         if m.get("motor") == "strata":
@@ -187,9 +185,9 @@ def leer_config() -> dict:
 
 def _leer_config() -> dict:
     cfg = leer_json(CONFIG, {})
-    if isinstance(cfg.get("linux"), dict):
-        # de cuando habia dual boot: "linux": {...} pisa los valores comunes (se sigue respetando)
-        cfg = dict(cfg, **{k: v for k, v in cfg["linux"].items()})
+    if seccion_propia(cfg):
+        # con los dos sistemas en el mismo PC: "linux": {...} o "windows": {...} pisa los valores comunes
+        cfg = dict(cfg, **seccion_propia(cfg))
     cfg.setdefault("roles", dict(ROLES_INICIALES))
     for rol, mid in ROLES_INICIALES.items():       # roles nuevos (investigador) en configs que ya existian
         if rol in ("investigador",):
@@ -213,24 +211,18 @@ def _leer_config() -> dict:
 
 def config_encierro() -> dict:
     """Encierro de los comandos que corren sin aprobacion (orquestador/encierro.py). "encierro": {"activo": false} lo
-    apaga; "escribir" agrega carpetas, "puertosBloqueados" agrega puertos (siempre el del orquestador y el del modelo)."""
+    apaga; "escribir" agrega carpetas, "puertosBloqueados" agrega puertos (siempre el del orquestador y el del modelo).
+    Windows no tiene con que encerrarlos: todos los comandos preguntan antes, salvo que el usuario ponga a mano
+    "encierro": {"sinEncierro": true} (ver herramientas_codigo.exige_permiso)."""
     e = leer_config().get("encierro") or {}
     # el orquestador, el modelo y los servicios: ni conectarse (aprobarse solo, ComfyUI no tiene clave) ni ocuparlos
     servicios = (PUERTO_WEBUI, PUERTO_COMFY, PUERTO_LORALAB, PUERTO_FREEVIDEO, PUERTO_HABLA, PUERTO_VOZ)
     puertos = sorted({PUERTO, PUERTO_MODELO, *servicios, *[int(p) for p in e.get("puertosBloqueados") or []]})
     return {"activo": e.get("activo", True), "escribir": list(e.get("escribir") or []), "puertos": puertos,
-            "taparSesion": e.get("taparSesion", True)}
+            "taparSesion": e.get("taparSesion", True), "sinEncierro": bool(e.get("sinEncierro"))}
 
 
 # ---------------------------------------------------------------- sistema
-def puerto_abierto(puerto: int) -> bool:
-    try:
-        with socket.create_connection(("127.0.0.1", puerto), timeout=0.4):
-            return True
-    except OSError:
-        return False
-
-
 _vram = {"t": 0.0, "dato": None, "nvml": None}
 
 
@@ -274,66 +266,20 @@ def leer_vram() -> dict | None:
 
 def leer_ram() -> dict | None:
     try:
-        info = dict(l.split(":", 1) for l in Path("/proc/meminfo").read_text().splitlines() if ":" in l)
-        total = int(info["MemTotal"].split()[0]) * 1024
-        libre = int(info["MemAvailable"].split()[0]) * 1024
+        total, libre = plataforma.memoria()
         return {"usado": round((total - libre) / 2**30, 1), "total": round(total / 2**30, 1)}
     except Exception:
         return None
-
-
-# Opciones para abrir procesos hijos (llama-server, ComfyUI, voz...): cada uno en su propio grupo de procesos, asi
-# matar_arbol puede cerrar tambien a los nietos (ComfyUI y FreeVideo lanzan sus propios hijos).
-FLAGS_HIJO = {"start_new_session": True}
-
-
-def matar_arbol(proc: subprocess.Popen) -> None:
-    if proc is None or proc.poll() is not None:
-        return
-    import signal
-    try:
-        try:
-            grupo = os.getpgid(proc.pid)
-        except OSError:
-            grupo = None
-        if grupo == proc.pid:                 # tiene su propio grupo: se cierra entero, primero con educacion
-            os.killpg(grupo, signal.SIGTERM)
-            try:
-                proc.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                os.killpg(grupo, signal.SIGKILL)
-        else:
-            proc.kill()
-        proc.wait(timeout=15)
-    except Exception:
-        pass
-
-
-def popen_libre(args, **kw):
-    """Abre algo aparte (navegador, carpeta, el juego de un proyecto): en su propia sesion, sin pantalla ni entrada."""
-    kw.setdefault("start_new_session", True)
-    kw.setdefault("stdin", subprocess.DEVNULL)
-    return subprocess.Popen(args, **kw)
-
-
-def matar_por_puerto(puerto: int, nombres: tuple[str, ...]) -> bool:
-    """Cierra el proceso que escucha en un puerto, solo si su nombre es uno de los esperados."""
-    try:
-        out = subprocess.run(["ss", "-ltnpH", f"sport = :{puerto}"], capture_output=True, text=True, timeout=10).stdout
-        hecho = False
-        for nombre, pid in re.findall(r'\("([^"]+)",pid=(\d+)', out):
-            if any(nombre.lower().startswith(n.lower()) for n in nombres):
-                os.kill(int(pid), 9)
-                hecho = True
-        return hecho
-    except Exception:
-        return False
 
 
 async def abrir_cuando_responda(url: str, puerto: int, limite: int = 180) -> None:
     fin = time.time() + limite
     while time.time() < fin:
         if puerto_abierto(puerto):
+            if WINDOWS:
+                if plataforma.hay_sesion_grafica():
+                    plataforma.abrir(url)
+                return
             env = entorno_grafico()                 # parte 19: el servicio arranca antes que la sesion grafica
             if shutil.which("xdg-open") and (env.get("DISPLAY") or env.get("WAYLAND_DISPLAY")):
                 popen_libre(["xdg-open", url], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

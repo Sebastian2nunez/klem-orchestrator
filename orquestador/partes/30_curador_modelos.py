@@ -239,7 +239,7 @@ async def trabajo_motor(it: dict, d: dict) -> None:
     inicio = time.time()
     log = LOGDIR / f"cola-{it['tipo']}-{it['id']}.log"
     with open(log, "w", encoding="utf-8", errors="replace") as salida:
-        pr = await asyncio.create_subprocess_exec(sys.executable, *[str(KLEM / args[0]), *args[1:]], cwd=str(KLEM),
+        pr = await asyncio.create_subprocess_exec(plataforma.python_actual(), *[str(KLEM / args[0]), *args[1:]], cwd=str(KLEM),
                                                   stdout=salida, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     limite = time.time() + 6 * 3600
     while pr.returncode is None:

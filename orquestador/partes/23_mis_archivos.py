@@ -29,13 +29,21 @@ ESQ_MIS_ARCHIVOS = [
 
 def carpetas_personales() -> list[Path]:
     """Las que existen. "misCarpetas" en orquestador.json las cambia (rutas absolutas o relativas a ~)."""
-    nombres = leer_config().get("misCarpetas") or CARPETAS_PERSONALES
+    nombres = leer_config().get("misCarpetas") or [*(plataforma.carpetas_conocidas() if WINDOWS else []), *CARPETAS_PERSONALES]
     salida = []
     for n in nombres:
         p = (Path.home() / str(n)).expanduser().resolve()
         if p.is_dir() and p != Path.home().resolve() and p not in salida:
             salida.append(p)
     return salida
+
+
+def _bajo_home(c: Path, raices: list[Path]) -> tuple[str, ...]:
+    """Las partes de la ruta bajo la carpeta del usuario (en Windows, Documentos o Descargas pueden vivir en otro disco)."""
+    for base in [Path.home(), Path.home().resolve(), *raices]:
+        if c == base or base in c.parents:
+            return c.relative_to(base).parts
+    return c.parts
 
 
 def _mi_ruta(ruta: str) -> Path:
@@ -48,7 +56,7 @@ def _mi_ruta(ruta: str) -> Path:
     candidatos = [p] if p.is_absolute() else [Path.home() / p] + [r / p for r in raices]
     for c in candidatos:
         c = c.resolve()
-        if any(c == r or r in c.parents for r in raices) and not any(x.startswith(".") for x in c.relative_to(Path.home()).parts):
+        if any(c == r or r in c.parents for r in raices) and not any(x.startswith(".") for x in _bajo_home(c, raices)):
             if c.exists():
                 return c
     raise ValueError(f"'{texto}' no esta en tus carpetas personales ({', '.join(r.name for r in raices)}). "
@@ -110,7 +118,12 @@ def _texto_de(nombre: str, datos: bytes) -> str:
     import zipfile
     ext = Path(nombre).suffix.lower()
     if ext == ".pdf":
-        r = subprocess.run(["pdftotext", "-enc", "UTF-8", "-", "-"], input=datos, capture_output=True, timeout=60)
+        if shutil.which("pdftotext") or not WINDOWS:
+            r = subprocess.run(["pdftotext", "-enc", "UTF-8", "-", "-"], input=datos, capture_output=True, timeout=60)
+        elif PY_CALC.exists():                   # Windows no trae pdftotext: lo lee pypdf, del Python de calculos
+            r = subprocess.run([str(PY_CALC), "-I", "-X", "utf8", "-c", LEER_PDF], input=datos, capture_output=True, timeout=120)
+        else:
+            raise ValueError(f"para leer PDF falta el Python de calculos ({plataforma.instalador('calc')})")
         texto = r.stdout.decode("utf-8", errors="replace").strip()
         if not texto:
             raise ValueError("el PDF no trae texto (es una imagen escaneada)")
@@ -137,6 +150,11 @@ def _texto_de(nombre: str, datos: bytes) -> str:
     raise ValueError(f"no se leer archivos {ext or 'sin extension'} como texto")
 
 
+LEER_PDF = r"""
+import io, sys, pypdf
+for p in pypdf.PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages:
+    print(p.extract_text() or "")
+"""
 LEER_PLANILLA = r"""
 import sys, pandas as pd
 hojas = pd.read_excel(sys.argv[1], sheet_name=None, header=None)
@@ -154,10 +172,10 @@ def _planilla_a_texto(ext: str, datos: bytes) -> str:
     if not py or not Path(py).exists():
         raise ValueError("falta el Python de calculos (~/ia/venvs/calc) para leer planillas")
     import tempfile
-    with tempfile.NamedTemporaryFile(suffix=ext) as f:
-        f.write(datos)
-        f.flush()
-        r = subprocess.run([str(py), "-I", "-c", LEER_PLANILLA, f.name], capture_output=True, timeout=120)
+    with tempfile.TemporaryDirectory(prefix="klem-planilla-") as d:      # Windows no deja que otro abra un temporal abierto
+        f = Path(d) / f"planilla{ext}"
+        f.write_bytes(datos)
+        r = subprocess.run([str(py), "-I", "-X", "utf8", "-c", LEER_PLANILLA, str(f)], capture_output=True, timeout=120)
     if r.returncode:
         raise ValueError("no pude abrir la planilla: " + r.stderr.decode("utf-8", "replace").strip().splitlines()[-1][:200])
     return (r.stdout.decode("utf-8", "replace").strip()

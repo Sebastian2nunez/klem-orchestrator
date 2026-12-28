@@ -14,22 +14,18 @@ import argparse, hashlib, json, os, shutil, sys, time, urllib.error, urllib.requ
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ / "orquestador"))
+import plataforma  # noqa: E402  (solo biblioteca estandar)
 MANIFIESTO = RAIZ / "modelos-descarga.json"
 
 
 def carpeta_ia():
-    """Igual que los scripts de instalacion: <disco D>/IA si esta montado, si no ~/ia."""
-    entorno = Path.home() / ".config/klem/entorno"
-    discos = os.environ.get("KLEM_DISCOS", "")
-    if not discos and entorno.exists():
-        for linea in entorno.read_text().splitlines():
-            if linea.startswith("KLEM_DISCOS="):
-                discos = linea.split("=", 1)[1].strip()
-    d = "/mnt/d"
-    for par in discos.replace(";", "\n").splitlines():
-        if par.strip().lower().startswith("d="):
-            d = par.split("=", 1)[1].strip()
-    return Path(d) / "IA" if Path(d).is_dir() else Path.home() / "ia"
+    """Igual que el orquestador: <disco D>/IA si esta montado (KLEM_DISCOS), si no la carpeta "ia" del usuario."""
+    os.environ.update({k: v for k, v in plataforma.leer_entorno().items() if k not in os.environ})
+    discos = plataforma._leer_discos()
+    if Path(discos.get("D") or "/no/hay").is_dir():
+        return Path(discos["D"]) / "IA"
+    return Path(os.environ.get("KLEM_IA") or os.environ.get("KLEM_IA_LINUX") or Path.home() / "ia")
 
 
 def gb(n):
@@ -137,15 +133,15 @@ def main():
     a = ap.parse_args()
 
     if a.fijar:
-        datos = json.loads(MANIFIESTO.read_text())
+        datos = json.loads(MANIFIESTO.read_text(encoding="utf-8"))
         cambios, raros = fijar(datos["modelos"], os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN"))
-        MANIFIESTO.write_text(json.dumps(datos, ensure_ascii=False, indent=1) + "\n")
+        MANIFIESTO.write_text(json.dumps(datos, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"Fijados {cambios}. Sin fijar: {len(raros)}")
         for x in raros:
             print("  -", x)
         return 0
 
-    modelos = json.loads(MANIFIESTO.read_text())["modelos"]
+    modelos = json.loads(MANIFIESTO.read_text(encoding="utf-8"))["modelos"]
     grupos = {m["grupo"] for m in modelos}
     for g in a.grupos:
         if g not in grupos:

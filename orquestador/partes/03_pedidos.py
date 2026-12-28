@@ -345,13 +345,14 @@ def bloque_sistema(m: dict, cuerpo: dict) -> str:
     datos = {
         "usuario": str(cfg.get("nombreUsuario") or HOME.name),
         "fecha": time.strftime("%d-%m-%Y"),
-        "sistema": "Pop!_OS 24.04 (base Ubuntu) con escritorio COSMIC (Wayland)",
+        "sistema": plataforma.SISTEMA if WINDOWS else "Pop!_OS 24.04 (base Ubuntu) con escritorio COSMIC (Wayland)",
         "modelo": m["nombre"],
         "rol": ", ".join(r for r, i in cfg["roles"].items() if i == m["id"]) or "sin rol fijo",
         "roles": "; ".join(f"{r}: {nombres.get(i, i)}" for r, i in cfg["roles"].items()),
         "herramientas": ", ".join(herr) or "ninguna activa (se activan en la cabecera del chat de la app)",
         "klem": str(KLEM),
-        "instalar": (("- Instalar programas de los repositorios: sudo -n klem-instalar apt|snap|snap-clasico|flatpak PAQUETE... "
+        "instalar": plataforma.COMO_INSTALAR if WINDOWS else (
+                    ("- Instalar programas de los repositorios: sudo -n klem-instalar apt|snap|snap-clasico|flatpak PAQUETE... "
                       "(no pide contrasena; busca antes el nombre exacto con apt-cache search o snap find).\n"
                       if Path("/usr/local/sbin/klem-instalar").exists() else "")
                      + "- Lo que necesita root y no es eso (un .deb descargado, un script de instalacion, configurar el "
