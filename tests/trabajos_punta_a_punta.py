@@ -54,7 +54,7 @@ trabajos = lambda: [x for x in pedidos() if x.get("trabajo")]
 
 
 def preguntar():
-    r = cli.post("/v1/chat/completions", json={"model": "chat", "messages": [{"role": "user", "content": "hola"}]})
+    r = cli.post("/v1/chat/completions", json={"model": "chat", "stream": True, "messages": [{"role": "user", "content": "hola"}]})
     assert r.status_code == 200, r.text
 
 
