@@ -23,7 +23,7 @@ ORQ_CFG = KLEM / "orquestador" / "orquestador.json"
 LAB = KLEM / "laboratorio"
 IA_LINUX = plataforma.IA_BASE               # ~/ia (o KLEM_IA), tambien en Windows; el nombre es de cuando solo habia Linux
 LLAMA_EXE = os.environ.get("ORQ_LLAMA_EXE") or plataforma.binario_llama(IA_LINUX / "llama-prism")
-LLAMA_RAPIDO = os.environ.get("ORQ_LLAMA_RAPIDO") or plataforma.binario_llama(IA_LINUX / "llama-kernel")
+LLAMA_RAPIDO = os.environ.get("ORQ_LLAMA_RAPIDO") or plataforma.binario_llama(IA_LINUX / "llama-kernel", Path.home() / "llama-kernel")
 LLAMA_MAINLINE = os.environ.get("ORQ_LLAMA_MAINLINE") or plataforma.binario_llama(IA_LINUX / "llama.cpp")
 PUERTO_ORQ = int(os.environ.get("ORQ_PUERTO", "8080"))
 
@@ -180,6 +180,11 @@ def liberar_orquestador(que_hace: str) -> None:
     time.sleep(3)
 
 
+def marca_midiendo() -> None:
+    LAB.mkdir(parents=True, exist_ok=True)
+    (LAB / ".midiendo").touch()
+
+
 class Servidor:
     """llama-server (o Strata) de prueba en un puerto propio. Se usa con 'with': al salir se cierra entero."""
 
@@ -191,6 +196,7 @@ class Servidor:
     def __enter__(self) -> "Servidor":
         matar_en_puerto(self.puerto)          # una prueba colgada de una corrida anterior
         self.log.parent.mkdir(parents=True, exist_ok=True)
+        marca_midiendo()                       # el orquestador no lee modelos del disco mientras tanto (parte 18)
         with open(self.log, "w", encoding="utf-8", errors="replace") as f:
             self.proc = plataforma.popen_hijo(self.args, cwd=self.cwd, stdout=f, stderr=subprocess.STDOUT,
                                               stdin=subprocess.DEVNULL)
@@ -230,6 +236,7 @@ class Servidor:
     def __exit__(self, *exc) -> None:
         if self.proc:
             plataforma.matar_arbol(self.proc, amable=10)
+        marca_midiendo()
         time.sleep(3)                          # que la tarjeta suelte la memoria
 
 

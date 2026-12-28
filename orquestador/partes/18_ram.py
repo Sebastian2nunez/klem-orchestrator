@@ -53,6 +53,8 @@ def en_ram(ruta) -> tuple[int, int]:
 
 def archivos_de(m: dict) -> list[Path]:
     """Lo que llama-server lee al cargar el modelo m: el GGUF (todas sus partes), la vision y el MTP si se usan."""
+    if m.get("motor") == "strata":
+        return strata.archivos(m)
     f = Path(ruta_os(m["archivo"]))
     lista = sorted(f.parent.glob(re.sub(r"-00001-of-(\d+)", r"-*-of-\1", f.name))) if "-00001-of-" in f.name else [f]
     aj = leer_config()["ajustes"].get(m["id"]) or {}
@@ -72,7 +74,15 @@ def ram_de(m: dict) -> tuple[int, int]:
 
 def expertos_en_ram(m: dict | None) -> bool:
     """Mientras corre, este modelo lee sus expertos de la cache: si se la quitan, cada token vuelve al disco."""
-    return bool(m and (m.get("cpuMoe") or m.get("otCpu")) and not m.get("sinMmap"))
+    return bool(m and (m.get("motor") == "strata" or (m.get("cpuMoe") or m.get("otCpu")) and not m.get("sinMmap")))
+
+
+def midiendo() -> bool:
+    """Un guion de motor/ esta midiendo (comun.Servidor deja la marca): leer del disco ahora le cambiaria el resultado."""
+    try:
+        return time.time() - (KLEM / "laboratorio" / ".midiendo").stat().st_mtime < 900
+    except OSError:
+        return False
 
 
 # ---------------------------------------------------------------- uso de cada modelo
@@ -170,7 +180,7 @@ def _leer_archivos(archivos: list[Path], hasta: int | None = None) -> int:
     for f in archivos:
         with open(f, "rb", buffering=0) as fh:
             _prioridad_idle(fh)
-            while not ram_estado["cancelar"] and (hasta is None or leidos < hasta):
+            while not ram_estado["cancelar"] and not midiendo() and (hasta is None or leidos < hasta):
                 n = fh.readinto(vista)
                 if not n:
                     break
@@ -247,7 +257,7 @@ def calentar_despues(m: dict | None, motivo: str, espera: float = 20) -> None:
 def _reposo() -> bool:
     """Nadie esta usando la IA: ni turno tomado, ni cola, ni pedidos en el ultimo medio minuto, ni modo juego."""
     return (not gestor.turno.ocupado and not gestor.turno.cola and gestor.estado in ("listo", "apagado")
-            and time.time() - ram_estado["ultimo_pedido"] > 30
+            and time.time() - ram_estado["ultimo_pedido"] > 30 and not midiendo()
             and globals().get("modo_estado", {}).get("modo") != "juego")
 
 
@@ -261,7 +271,9 @@ async def mantener_ram() -> None:
                 estado = {m["id"]: await asyncio.to_thread(ram_de, m) for m in modelos}
                 plan = plan_ram(modelos, gestor.modelo if expertos_en_ram(gestor.modelo) else None,
                                 await asyncio.to_thread(presupuesto_ram), {k: v[1] for k, v in estado.items()})
-                falta = next((m for m in plan if min(estado[m["id"]][1], m.get("_hasta") or estado[m["id"]][1])
+                # al Strata cargado se le guarda su lugar, pero no se le lee el archivo: el maneja su propia memoria
+                falta = next((m for m in plan if not (m.get("motor") == "strata" and gestor.modelo and m["id"] == gestor.modelo["id"])
+                              and min(estado[m["id"]][1], m.get("_hasta") or estado[m["id"]][1])
                               - estado[m["id"]][0] > 256 * 2**20), None)
                 if falta:
                     await calentar(falta, "de los que mas usas")

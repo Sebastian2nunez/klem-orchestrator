@@ -76,10 +76,22 @@ def preparar(m: dict, ctx: int, kv: str, tope: int, destino: Path, mtp: bool = T
     if slots is not None:
         sc["slot_save_path"] = str(slots)                         # guardar la conversacion al cambiar de modelo
     sc["lazy_load"] = False
-    for k in ("api_key", "api_keys"):                             # la clave la pone Klem en el entorno, distinta en cada arranque
+    # la clave la pone Klem en el entorno, distinta en cada arranque; y cuando descargarlo tambien lo decide Klem
+    for k in ("api_key", "api_keys", "idle_unload_s"):
         sc.pop(k, None)
     sc.pop("host", None)                                          # nunca a la red: el que sale es el orquestador
     return sc
+
+
+def archivos(m: dict) -> list[Path]:
+    """Los archivos del modelo que nombra su configuracion (todas las partes), para saber cuanta RAM necesita."""
+    hallados: list[Path] = []
+    for x in leer(p.ruta_os(m.get("config") or "")).get("args", []):
+        f = Path(p.ruta_os(str(x)))
+        if f.suffix.lower() in (".gguf", ".strata", ".safetensors") and f.is_file():
+            partes = sorted(f.parent.glob(re.sub(r"-00001-of-(\d+)", r"-*-of-\1", f.name))) if "-00001-of-" in f.name else [f]
+            hallados += [y for y in partes if y not in hallados]
+    return hallados
 
 
 def comando(m: dict, run: Path, puerto: int) -> tuple[list[str], str]:

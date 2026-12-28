@@ -16,6 +16,8 @@ docs/godot/
 pruebas/*/resultados/
 laboratorio/ayuda-*.txt
 laboratorio/llama-*.log
+laboratorio/.midiendo
+laboratorio/strata-*
 .webui_secret_key
 *.antes-*
 # configuraciones reales (se suben los *.ejemplo.json)

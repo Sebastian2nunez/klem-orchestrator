@@ -22,6 +22,21 @@ def test_preparar_cambia_solo_lo_suyo(tmp_path):
     assert "--mtp" not in sin and "--spec" not in sin and "--kv-grow" in sin
 
 
+def test_archivos_para_la_ram(tmp_path):
+    for n in ("a-00001-of-00002.gguf", "a-00002-of-00002.gguf", "mtp.gguf"):
+        (tmp_path / n).write_bytes(b"x")
+    cfg = tmp_path / "strata-x.json"
+    cfg.write_text(json.dumps({"args": ["--model", str(tmp_path / "a-00001-of-00002.gguf"), "--mtp", str(tmp_path / "mtp.gguf"), "--spec", "2"]}))
+    assert [f.name for f in strata.archivos({"config": str(cfg)})] == ["a-00001-of-00002.gguf", "a-00002-of-00002.gguf", "mtp.gguf"]
+
+
+def test_ram_no_se_cae_con_un_modelo_de_strata(orq, tmp_path):
+    cfg = tmp_path / "strata-x.json"
+    cfg.write_text('{"args": ["--model", "no-existe.gguf"]}')
+    m = {"id": "s", "motor": "strata", "config": str(cfg)}
+    assert orq["ram_de"](m) == (0, 0) and orq["expertos_en_ram"](m)
+
+
 def test_velocidad_con_y_sin_timings():
     assert strata.velocidad({"timings": {"prompt_per_second": 500, "predicted_per_second": 90}}, 1) == (500, 90)
     assert strata.velocidad({"timings": {"generated": 50, "decode_ms": 500}}, 1)[1] == 100

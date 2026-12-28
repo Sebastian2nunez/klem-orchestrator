@@ -323,7 +323,7 @@ class Comparador:
         if m.get("motor") == "strata":
             run = strata.STRATA_DIR / "strata-comparar.json" if not m.get("servidor") else c.LAB / "strata-comparar.json"
             run.parent.mkdir(parents=True, exist_ok=True)
-            sc = strata.preparar(m, cat.ctx, "q8_0", TOPE_PENSAR, run)
+            sc = strata.preparar(m, cat.ctx, "q8_0", TOPE_PENSAR, run, bool(c.ajustes(m["id"]).get("mtp", True)))
             run.write_text(json.dumps(sc, ensure_ascii=False, indent=2), encoding="utf-8")
             self.modelo_id = str(m.get("idServidor") or "")
             c.say("   (Strata: la carga puede tardar varios minutos)")

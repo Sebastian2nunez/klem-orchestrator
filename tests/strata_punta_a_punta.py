@@ -51,7 +51,10 @@ if "--sin-servidor" not in sys.argv:
                 return r.json()["choices"][0]["message"]["content"]
             salidas = [preguntar("hola"), preguntar("Demuestra que la raiz de 2 es irracional y programa un algoritmo que la aproxime."),
                        preguntar("hola", reasoning_effort="medium")]
+            ram = cli.get("/api/ram")                      # con un Strata en la lista tiene que seguir andando
+            assert ram.status_code == 200 and any(x["id"] == mid and x["tamanoGB"] >= 0 for x in ram.json()["modelos"]), ram.text
         print(salidas)
+        klem("medir", "--etiqueta", "prueba")
         assert salidas == ["esfuerzo=low", "esfuerzo=high", "esfuerzo=medium"]
     finally:
         klem("detener")
