@@ -84,8 +84,15 @@ ESCRIBIR_SIEMPRE = ["/tmp", "/var/tmp", "/dev", "/dev/shm", "~/.cache", "~/.loca
                     # configuracion de programas y descargas: el usuario prefiere que pregunte poco (28-10)
                     "~/.config", "~/Descargas", "~/Downloads"]
 # ...pero lo que haria que algo arranque solo FUERA del encierro (al iniciar sesion) o cambiaria a Klem queda de solo
-# lectura (bwrap). ~/.bashrc y ~/.profile no estan en ESCRIBIR_SIEMPRE: para el PATH estan ~/.local/bin y ~/bin.
-SOLO_LECTURA = ["~/.config/systemd", "~/.config/autostart", "~/.config/environment.d", "~/.config/klem"]
+# lectura (bwrap). ~/.bashrc y ~/.profile no estan en ESCRIBIR_SIEMPRE: tampoco se puede dejar nada en el PATH.
+# 28-12: lo que queda en el PATH lo corre despues el usuario, o el servicio, sin encierro (ahi vive el comando klem), y
+# systemd tambien carga servicios de ~/.local/share/systemd. Instalar un comando ahi ahora pide permiso.
+SOLO_LECTURA = ["~/.config/systemd", "~/.config/autostart", "~/.config/environment.d", "~/.config/klem",
+                "~/.local/bin", "~/bin", "~/.local/share/systemd"]
+# Claves y sesiones abiertas: dentro del encierro se ven vacias (tiene internet: una pagina con instrucciones escondidas
+# podria hacer que las mande afuera). Se cambia con "encierro": {"ocultar": [...]} en orquestador.json.
+OCULTAR = ["~/.ssh", "~/.gnupg", "~/.aws", "~/.mozilla", "~/.config/BraveSoftware", "~/.config/google-chrome", "~/.config/chromium",
+           "~/snap/firefox", "~/.local/share/keyrings"]
 # 02-11: lo descargado corre sin internet (encierro) y se escanea con ClamAV. Detecta lo que un comando ejecuta leyendo su
 # texto: un programa copiado a otra carpeta antes de correrlo, o llamado por otro script, no se detecta.
 ZONAS_DESCARGA = ("~/Descargas", "~/Downloads")
@@ -1177,7 +1184,8 @@ class Espacio:
         escribir += [os.path.expanduser(x) for x in ESCRIBIR_SIEMPRE + list(enc.get("escribir") or [])]
         cfg = {"escribir": escribir, "puertosBloqueados": list(enc.get("puertos") or []),
                "sinRed": bool(programas_descargados(comando, cwd, getattr(self, "raices", []))),
-               "taparSesion": enc.get("taparSesion", True), "soloLectura": [os.path.expanduser(x) for x in SOLO_LECTURA]}
+               "taparSesion": enc.get("taparSesion", True), "soloLectura": [os.path.expanduser(x) for x in SOLO_LECTURA],
+               "ocultar": [os.path.expanduser(x) for x in (OCULTAR if enc.get("ocultar") is None else enc["ocultar"])]}
         return [sys.executable, "-I", str(ENCIERRO), json.dumps(cfg), "--", *plataforma.linea_de_comando(comando)], cfg
 
     def ejecutar(self, comando: str, carpeta: str = ".", al_iniciar=None, encerrar: bool = True) -> str:

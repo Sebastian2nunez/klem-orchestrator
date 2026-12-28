@@ -219,7 +219,7 @@ def config_encierro() -> dict:
     servicios = (PUERTO_WEBUI, PUERTO_COMFY, PUERTO_LORALAB, PUERTO_FREEVIDEO, PUERTO_HABLA, PUERTO_VOZ)
     puertos = sorted({PUERTO, PUERTO_MODELO, *servicios, *[int(p) for p in e.get("puertosBloqueados") or []]})
     return {"activo": e.get("activo", True), "escribir": list(e.get("escribir") or []), "puertos": puertos,
-            "taparSesion": e.get("taparSesion", True), "sinEncierro": bool(e.get("sinEncierro"))}
+            "taparSesion": e.get("taparSesion", True), "sinEncierro": bool(e.get("sinEncierro")), "ocultar": e.get("ocultar")}
 
 
 # ---------------------------------------------------------------- sistema

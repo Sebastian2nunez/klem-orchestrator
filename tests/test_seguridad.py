@@ -180,3 +180,15 @@ def test_palabras_en_espanol_no_son_comandos_de_borrar(espacio):
     """BORRAR tenia comandos de Windows (del, rd, erase...): "la carpeta del juego" bloqueaba un comando de lectura."""
     assert not espacio.comando_bloqueado('echo "=== buscar carpeta del juego ==="; ls')
     assert espacio.comando_bloqueado("rm -rf build") and espacio.comando_bloqueado("ls; rmdir x")
+
+
+def test_encierro_protege_el_path_y_las_claves(monkeypatch, tmp_path):
+    """28-12: un comando encerrado podia reemplazar ~/.local/bin/klem (corre despues sin encierro) y leer ~/.ssh."""
+    import encierro
+    import herramientas_codigo as hc
+    monkeypatch.setattr(encierro.shutil, "which", lambda x: "/usr/bin/bwrap")
+    (tmp_path / "ssh").mkdir()
+    args = encierro.comando_bwrap(["true"], [str(tmp_path / "bin")], True, [str(tmp_path / "ssh"), str(tmp_path / "no-esta")])
+    junto = " ".join(args)
+    assert f"--ro-bind {tmp_path}/bin {tmp_path}/bin" in junto and f"--tmpfs {tmp_path}/ssh" in junto and "no-esta" not in junto
+    assert {"~/.local/bin", "~/bin", "~/.local/share/systemd"} <= set(hc.SOLO_LECTURA) and "~/.ssh" in hc.OCULTAR

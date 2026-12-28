@@ -104,7 +104,7 @@ def encerrar(escribir: list[str], puertos_bloqueados: list[int]) -> int:
     return abi
 
 
-def comando_bwrap(argv: list[str], solo_lectura: list[str] = (), sin_red: bool = False) -> list[str]:
+def comando_bwrap(argv: list[str], solo_lectura: list[str] = (), sin_red: bool = False, ocultar: list[str] = ()) -> list[str]:
     """Envuelve argv con bwrap: tapa los sockets de la sesion y deja de solo lectura las carpetas de solo_lectura
     (Landlock solo sabe permitir: no puede cerrar una subcarpeta de una carpeta permitida). Sin bwrap devuelve argv."""
     bw = shutil.which("bwrap")
@@ -121,6 +121,9 @@ def comando_bwrap(argv: list[str], solo_lectura: list[str] = (), sin_red: bool =
             args += ["--ro-bind", p, p]
         except OSError:
             pass
+    for p in ocultar:
+        if os.path.isdir(p):
+            args += ["--tmpfs", os.path.realpath(p)]          # se ve una carpeta vacia
     return args + ["--"] + argv
 
 
@@ -134,7 +137,7 @@ def main() -> None:
     if (cfg.get("taparSesion", True) or sin_red) and not os.environ.get("KLEM_ENCIERRO_BWRAP"):
         # primero bwrap (necesita crear su espacio de nombres ANTES de no_new_privs) y adentro vuelve a este script
         envuelto = comando_bwrap([sys.executable, os.path.abspath(__file__), sys.argv[1], "--"] + argv,
-                                 list(cfg.get("soloLectura") or []), sin_red)
+                                 list(cfg.get("soloLectura") or []), sin_red, list(cfg.get("ocultar") or []))
         if envuelto[0] != sys.executable:
             os.environ["KLEM_ENCIERRO_BWRAP"] = "1"
             try:
