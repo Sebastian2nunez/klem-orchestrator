@@ -49,7 +49,7 @@ klem strata adoptar
 rem 2. Cierra Strata (los dos no caben en la tarjeta) y prueba:
 klem iniciar
 klem cargar strata
-rem 3. Afinar: VRAM libre, MTP y contexto, de a uno. Unas 8 cargas
+rem 3. Afinar: VRAM libre, MTP y contexto, de a uno. Unas 10 cargas
 klem strata afinar
 rem 4. A ciegas contra tu Tiel-Coder y tu Bonsai
 klem strata comparar

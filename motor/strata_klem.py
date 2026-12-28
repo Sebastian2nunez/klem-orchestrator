@@ -172,7 +172,7 @@ def comparar(mid: str, categoria: str) -> int:
     if not rivales:
         c.fin("No encuentro Tiel-Coder ni Bonsai en este PC. Agregalos (Sistema > Modelos, o windows\\instalar.cmd --modelos CARPETA) y repite.")
     cats = [categoria] if categoria else ["programador-dificil", "arquitecto", "no-inventa"]
-    c.say(f"{m['nombre']} contra {', '.join(rivales)} en: {', '.join(cats)}. Puede tomar un par de horas; no uses la tarjeta.", "cian")
+    c.say(f"{m['nombre']} contra {', '.join(rivales)} en: {', '.join(cats)}. Toma un buen rato; no uses la tarjeta.", "cian")
     for cat in cats:
         orden = [sys.executable, "-X", "utf8", str(c.KLEM / "motor" / "comparar.py"), "--categoria", cat, "--modelos", ",".join([m["id"], *rivales])]
         if subprocess.call([*orden, "--auto"]):
@@ -242,7 +242,7 @@ class Afinador:
 
     def correr(self) -> int:
         c.say(f"=== Afinar {self.m['nombre']} · contexto {self.ctx} · cache {self.kv} ===", "cian")
-        c.say("Son unas 8 cargas: 15 a 40 minutos segun el disco. Cierra juegos y ComfyUI: lo que ocupe la tarjeta cambia el resultado.\n")
+        c.say("Son unas 10 cargas: cuanto toma depende del disco. Cierra juegos y ComfyUI: lo que ocupe la tarjeta cambia el resultado.\n")
         for a in strata.corriendo():
             c.fin(f"Strata esta abierto por su cuenta (proceso {a['pid']}): cierralo primero, los dos no caben en la tarjeta.")
         c.liberar_orquestador("afinar")
@@ -289,7 +289,7 @@ class Afinador:
         return 0
 
     def guardar(self, base: dict, mejor: dict, gana: dict, mtp: bool, ctx: int) -> None:
-        f = c.LAB / f"strata-{self.m['id']}-{time.strftime('%Y%m%d-%H%M')}.csv"
+        f = c.LAB / f"{self.m['id']}-{time.strftime('%Y%m%d-%H%M')}.csv"
         with open(f, "w", encoding="utf-8", newline="") as h:
             w = csv.DictWriter(h, fieldnames=list(self.filas[0]), lineterminator="\n")
             w.writeheader()
