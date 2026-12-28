@@ -25,7 +25,7 @@ jobs:
         # definir se vea. "redefinition" es a proposito: una parte envuelve funciones de las anteriores.
         run: |
           python tests/unir_partes.py > /tmp/klem_unido.py
-          python -m pyflakes /tmp/klem_unido.py orquestador/*.py terminal servicios motor windows linux herramientas-openwebui tests | grep -v "imported but unused\|f-string is missing\|redefinition of unused" > pyflakes.txt || true
+          python -m pyflakes /tmp/klem_unido.py $(ls orquestador/*.py | grep -v orquestador/orquestador.py) terminal servicios motor windows linux herramientas-openwebui tests | grep -v "imported but unused\|f-string is missing\|redefinition of unused" > pyflakes.txt || true
           cat pyflakes.txt
           test ! -s pyflakes.txt
       - name: Pruebas (pytest)
@@ -67,5 +67,5 @@ jobs:
       - name: Respaldo de ida y vuelta
         shell: cmd
         run: |
-          windows\bin\klem.cmd respaldar || exit /b 1
+          call windows\bin\klem.cmd respaldar || exit /b 1
           .venv\Scripts\python.exe -X utf8 windows\respaldar.py --restaurar --aplicar

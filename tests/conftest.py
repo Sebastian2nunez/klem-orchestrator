@@ -45,6 +45,8 @@ SOLO_LINUX_PRUEBAS = {
     "test_terminal_de_sudo_abre_aunque_el_servicio_no_vea_el_escritorio", "test_ruta_os_del_motor",
     "test_ruta_os_traduce_rutas_con_letra_de_disco", "test_carpeta_ia_usa_config_seccion_linux_y_defecto",
     "test_modo_juego_automatico_detecta_juegos_de_steam", "test_pista_de_linux",
+    # crean un archivo disperso de 6 GB, que en Windows se escribe entero (2 minutos)
+    "test_limpieza_solo_lo_que_se_puede_bajar", "test_no_borra_si_cambio_mientras_esperaba",
     "test_carpeta_de_trabajo_imposible_no_rompe_los_comandos"}
 
 
