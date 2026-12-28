@@ -67,6 +67,15 @@ jobs:
           windows\bin\klem.cmd detener
           Get-Content orquestador\registros\orquestador.log
           if (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue) { throw "no se cerro" }
+      - name: Otro programa en el 8080 (Open WebUI tambien lo usa)
+        shell: pwsh
+        run: |
+          $otro = Start-Process .venv\Scripts\python.exe "-m http.server 8080 --bind 127.0.0.1" -PassThru -WindowStyle Hidden
+          Start-Sleep 3
+          windows\bin\klem.cmd iniciar; if (-not $LASTEXITCODE) { throw "dijo que arranco" }
+          windows\bin\klem.cmd detener
+          if (-not (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue)) { throw "cerro un programa ajeno" }
+          taskkill /T /F /PID $otro.Id; exit 0
       - name: Respaldo de ida y vuelta
         shell: cmd
         run: |

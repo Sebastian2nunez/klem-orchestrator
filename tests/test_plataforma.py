@@ -53,6 +53,16 @@ def test_comando_en_la_terminal_del_sistema(tmp_path):
     assert correr("cd carpeta-que-no-existe").returncode != 0
 
 
+@pytest.mark.skipif(os.name != "nt", reason="solo Windows")
+@pytest.mark.parametrize("comando,codigo", [
+    ("python -c \"import sys; sys.stderr.write('aviso')\" 2>&1", 0), ("python -c \"import sys; sys.exit(3)\" 2>&1", 3),
+    ("python -c \"pass\"; Get-Item no-existe", 1), ("Get-Item .", 0)])
+def test_codigo_de_salida_con_el_powershell_de_windows(tmp_path, comando, codigo):
+    """El 5.1 marcaba como fallido lo que solo escribio en stderr: "varios intentos" habria botado una solucion buena."""
+    args = ["powershell", *p.linea_de_comando(comando)[1:]]
+    assert subprocess.run(args, capture_output=True, cwd=tmp_path, timeout=60).returncode == codigo
+
+
 def test_reemplazar_y_cache(tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
     a.write_bytes(b"x" * 3_000_000)

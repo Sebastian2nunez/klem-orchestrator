@@ -17,6 +17,7 @@ import plataforma  # noqa: E402
 REGISTROS = KLEM / "orquestador" / "registros"
 LOG = REGISTROS / "orquestador.log"                 # lo que en Linux muestra journalctl
 PARAR = REGISTROS / ".parar"                        # "klem detener" lo crea: el vigia no lo vuelve a abrir
+PID = REGISTROS / ".pid"
 CLAVE_INICIO = r"Software\Microsoft\Windows\CurrentVersion\Run"
 NOMBRE_INICIO = "Klem Orchestrator"
 
@@ -53,6 +54,7 @@ def vigia() -> int:
             # si el vigia muere, el orquestador y sus modelos tambien; lo que el usuario abrio "aparte" sigue vivo
             pr = plataforma.popen_hijo(argumentos(), soltar=True, cwd=str(KLEM), env=env, stdin=subprocess.DEVNULL,
                                        stdout=f, stderr=subprocess.STDOUT)
+            PID.write_text(str(pr.pid), encoding="utf-8")
             codigo = pr.wait()
             plataforma.matar_arbol(pr)              # nada queda usando la tarjeta
             f.write(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} termino con codigo {codigo}\n")
@@ -64,6 +66,23 @@ def vigia() -> int:
                 f.write("--- se cayo 5 veces en 5 minutos: no insisto mas\n")
             return 1
         time.sleep(5)
+        if PARAR.exists():                          # "klem detener" llego durante la espera
+            return 0
+
+
+def de_klem(pid: int) -> int:
+    """El pid del orquestador si `pid` es el o uno de sus hijos; 0 si es de otro programa. No basta con que sea "python":
+    Open WebUI tambien lo es, y tambien usa el 8080."""
+    try:
+        nuestro = int(PID.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
+    padres = {p: padre for p, padre, _ in plataforma.procesos()}
+    for _ in range(8):
+        if pid == nuestro:
+            return nuestro
+        pid = padres.get(pid, 0)
+    return 0
 
 
 def final_del_log(n: int = 15) -> str:

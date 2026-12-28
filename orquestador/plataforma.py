@@ -233,7 +233,9 @@ QUE_ES_LA_TERMINAL = (
 
 _ANTES = ("$ProgressPreference='SilentlyContinue'; $OutputEncoding=[Console]::OutputEncoding="
           "[Text.UTF8Encoding]::new($false)\n")
-_DESPUES = "\n$__ok = $?; if ($LASTEXITCODE) { exit $LASTEXITCODE }; if (-not $__ok) { exit 1 }"
+# PowerShell 5.1 da por fallido un programa que termino bien si escribio en stderr y el comando trae 2>&1 (pytest, git, npm)
+_DESPUES = ("\n$__ok = $?; if ($LASTEXITCODE) { exit $LASTEXITCODE }; if (-not $__ok -and -not ($LASTEXITCODE -eq 0 -and "
+            "$Error.Count -and $Error[0].FullyQualifiedErrorId -like 'NativeCommandError*')) { exit 1 }")
 
 
 def linea_de_comando(comando: str) -> list[str]:

@@ -435,10 +435,18 @@ def cmd_oido(cli: Cliente, a) -> int:
 
 
 # ---------------------------------------------------------------- arrancar / apagar
+def _quien(puerto: int) -> str:
+    return ", ".join(f"{n} (proceso {p})" for n, p in plataforma.quien_escucha(puerto)) or "no pude ver cual"
+
+
 def _iniciar_windows(cli: Cliente, aqui: bool) -> int:
     import klem_windows as kw
     if aqui:
         return subprocess.call(kw.argumentos(), cwd=str(KLEM))
+    if plataforma.puerto_abierto(plataforma.PUERTO):
+        print(rojo(f"El puerto {plataforma.PUERTO} lo usa otro programa: ") + _quien(plataforma.PUERTO)
+              + f"\nCierralo, o cambia ORQ_PUERTO en {plataforma.carpeta_config() / 'entorno'}")
+        return 1
     kw.lanzar()
     for _ in range(80):
         if cli.vivo():
@@ -452,7 +460,11 @@ def _iniciar_windows(cli: Cliente, aqui: bool) -> int:
 def _detener_windows(cli: Cliente) -> int:
     import klem_windows as kw
     kw.REGISTROS.mkdir(parents=True, exist_ok=True)
-    kw.PARAR.touch()
+    kw.PARAR.touch()                                                # aunque este caido: el vigia no lo vuelve a abrir
+    duenos = [p for _, p in plataforma.quien_escucha(plataforma.PUERTO)]
+    if not cli.vivo() and not any(kw.de_klem(p) for p in duenos):
+        print("Klem no estaba corriendo" + (f" (el puerto {plataforma.PUERTO} lo usa {_quien(plataforma.PUERTO)})" if duenos else ""))
+        return 0
     try:
         cli.post("/api/apagar", {"guardar": True}, timeout=40)      # guarda antes la memoria del modelo
     except (SinOrquestador, RuntimeError, OSError):
@@ -462,8 +474,9 @@ def _detener_windows(cli: Cliente) -> int:
     fin = time.time() + 10
     while plataforma.puerto_abierto(plataforma.PUERTO) and time.time() < fin:
         time.sleep(0.3)
-    if plataforma.puerto_abierto(plataforma.PUERTO):
-        plataforma.matar_por_puerto(plataforma.PUERTO, ("python",))
+    for _, pid in plataforma.quien_escucha(plataforma.PUERTO):      # colgado: se cierra solo si es el nuestro
+        if kw.de_klem(pid):
+            plataforma.cerrar_programa(kw.de_klem(pid), forzar=True)
     print("Orquestador detenido")
     return 0
 

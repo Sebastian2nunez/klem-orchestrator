@@ -53,8 +53,8 @@ class Cliente:
 
     def vivo(self) -> bool:
         try:
-            return self.http.get("/health", timeout=2).status_code == 200
-        except httpx.HTTPError:
+            return self.http.get("/health", timeout=2).json().get("app") == "klem"
+        except (httpx.HTTPError, ValueError, AttributeError):
             return False
 
     # ------------------------------------------------------------ atajos

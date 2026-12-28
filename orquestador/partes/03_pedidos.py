@@ -24,7 +24,7 @@ async def listar_modelos():
 
 @app.get("/health")
 async def salud():
-    return {"status": "ok"}
+    return {"status": "ok", "app": "klem"}       # Open WebUI y llama-server tambien contestan /health
 
 
 # ---------------------------------------------------------------- contexto usado (lo informa llama-server en "timings")
