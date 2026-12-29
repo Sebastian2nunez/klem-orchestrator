@@ -48,6 +48,9 @@ klem basalt principal
 - El contexto queda como lo tienes: ni `adoptar` ni `afinar` lo tocan.
 - Desde ahí ábrelo con Klem, no con el acceso directo de Basalt. Lo que apuntaba a `http://127.0.0.1:8080/v1` sigue contestando, ahora por
   Klem, y `POST /unload` también libera la tarjeta. Lo que Klem no tiene es la API de Anthropic (`/v1/messages`) ni la página de Basalt.
+- `klem basalt laboratorio probar` va más allá de `afinar`: RAM fijada, tráfico por el bus PCIe, lectura de textos largos y charlas de 100 mil
+  tokens. Deja lo que gana en `laboratorio/basalt/basalt_config.ganador.json`; para usarlo, `klem basalt adoptar` con esa ruta.
+- Antes de actualizar Basalt: `klem basalt laboratorio version "CARPETA NUEVA"` mide las dos versiones con tu misma configuración.
 - Si actualizas Basalt, cambia de carpeta: corre `klem basalt adoptar` otra vez. Lo afinado se conserva.
 - Basalt guarda los expertos que no caben en la tarjeta en la RAM. Si falta, los lee del disco y se arrastra: `afinar` lo avisa. Por eso
   Klem no llena la RAM con otros modelos mientras Basalt está cargado.

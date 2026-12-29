@@ -6,6 +6,7 @@
   klem basalt comparar [CATEGORIA]    a ciegas contra tu Tiel-Coder y tu Bonsai: programar, planear y no inventar. No cambia roles
   klem basalt principal [ID]          lo pone en todos los roles menos el revisor, que sigue siendo otro modelo
   klem basalt volver                  deja los roles como estaban antes de "principal"
+  klem basalt laboratorio ...         revisar el PC, probar RAM/bus/charlas largas, y comparar versiones o modelos (-h lo explica)
 
 Adoptar no mueve ni cambia nada de Basalt: Klem guarda una copia de tu configuracion y con ella abre y cierra el modelo solo. Como los
 dos usan el puerto 8080, cierra Basalt antes de  klem iniciar."""
@@ -140,7 +141,20 @@ class Afinador(sk.Afinador):
         return 0
 
 
+def laboratorio(args: list[str]) -> int:
+    """motor/laboratorio_basalt.py es un archivo suelto, que tambien sirve sin Klem. Aqui solo se le deja la tarjeta libre."""
+    import os
+    os.environ.setdefault("LAB_SALIDA", str(c.LAB / "basalt"))
+    import laboratorio_basalt
+    if args[:1] and args[0] in ("probar", "version", "modelo"):
+        c.liberar_orquestador("medir")
+    sys.argv = ["klem basalt laboratorio", *args]
+    return laboratorio_basalt.main()
+
+
 def main() -> int:
+    if sys.argv[1:2] == ["laboratorio"]:
+        return laboratorio(sys.argv[2:])
     p = argparse.ArgumentParser(prog="klem basalt", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("accion", choices=["detectar", "adoptar", "afinar", "comparar", "principal", "volver"], nargs="?", default="detectar")
     p.add_argument("cual", nargs="?", default="")

@@ -93,7 +93,7 @@ Desde la app (Sistema → Optimizar / Comparar) o a mano:
 python motor/optimizar.py --modelo <id> [--ctx 32768] [--kv q8_0]   # reparto tarjeta/RAM, lote, hilos
 python motor/laboratorio.py --modelo <id> --aplicar                  # ngram, sin mmap, checkpoints
 python motor/comparar.py --categoria programador --modelos id1,id2   # comparador ciego (pruebas/)
-klem basalt adoptar | afinar | comparar | principal | volver         # el modelo que tienes en Basalt
+klem basalt adoptar | afinar | laboratorio | comparar | principal | volver         # el modelo que tienes en Basalt
 klem strata adoptar | afinar | comparar | principal | volver         # el modelo que tienes en Strata
 klem trabajos adaptar | deshacer | modo                              # una sola fila con tu gpu.py (Blender, ComfyUI...)
 klem esperas [exportar esperas.csv]                                  # en qué se va la espera cada semana (también en /esperas)

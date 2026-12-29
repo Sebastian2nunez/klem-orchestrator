@@ -99,6 +99,11 @@ guardado = {**de_klem()[mid], **(de_klem()[mid].get("windows") or {})}
 assert guardado["strataArgs"] == {"vram-reserve-mib": 512, "drafter": "mtp"}, guardado
 assert guardado["ctxMax"] == 262144, guardado
 assert cfg.read_text(encoding="utf-8") == original, "cambio el archivo del dueno"
+klem("basalt", "laboratorio", "revisar", "--config", str(cfg))
+klem("basalt", "laboratorio", "probar", "--solo", "vram,bus", "--config", str(cfg), limite=500)
+ganador = json.loads((RAIZ / "laboratorio" / "basalt" / "basalt_config.ganador.json").read_text(encoding="utf-8"))
+assert ganador["models"][0]["vram-reserve-mib"] == 512 and ganador["models"][1]["vram-reserve-mib"] == 1024, ganador
+assert cfg.read_text(encoding="utf-8") == original, "el laboratorio cambio el archivo del dueno"
 klem("basalt", "volver")
 assert roles() == antes
 print("Basalt de punta a punta: bien")

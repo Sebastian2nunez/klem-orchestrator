@@ -15,7 +15,8 @@ p.add_argument("--api-key", default="")
 a = p.parse_args([x for x in sys.argv[1:] if x != "serve"])
 cfg = json.loads(re.sub(r"(?m)^\s*//.*$", "", open(a.config, encoding="utf-8").read()))
 m = {**cfg.get("engine", {}), **cfg["models"][0]}
-raro = set(m) - {"model", "alias", "gpu", "kv", "max-context", "vision", "vram-reserve-mib", "spec", "drafter", "reasoning-budget-tokens"} \
+raro = set(m) - {"model", "alias", "gpu", "kv", "max-context", "vision", "vram-reserve-mib", "spec", "drafter", "reasoning-budget-tokens",
+                    "adapt-swaps", "adapt-every"} \
     | set(cfg["server"]) - {"port", "host", "open", "temperature"} | set(cfg) - {"version", "models", "engine", "server"}
 if raro or m["max-context"] != 262144:
     sys.exit(f"no arranca: {raro or m['max-context']}")
