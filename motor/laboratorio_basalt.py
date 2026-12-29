@@ -114,7 +114,7 @@ class Base:
         self.archivo, self.cfg, self.carpeta = f, leer(f), f.parent
         exe = ejecutable(self.carpeta) or ejecutable(self.carpeta.parent)
         if not exe and getattr(a, "basalt", ""):
-            exe = ejecutable(Path(a.basalt))
+            exe = ejecutable(Path(a.basalt).resolve())
         if not exe:
             fin(f"No encontre basalt.exe junto a {f}. Repite con  --basalt \"CARPETA DE BASALT\"")
         self.exe = exe
