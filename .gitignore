@@ -18,6 +18,7 @@ laboratorio/ayuda-*.txt
 laboratorio/llama-*.log
 laboratorio/.midiendo
 laboratorio/strata-*
+laboratorio/basalt/
 .webui_secret_key
 *.antes-*
 # configuraciones reales (se suben los *.ejemplo.json)
