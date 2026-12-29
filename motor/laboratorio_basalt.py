@@ -606,7 +606,8 @@ def cmd_revisar(a: argparse.Namespace) -> int:
         for x in d["gpu"]:
             di(f"  {x.get('m'):>6} MiB  {x.get('p') or 'un proceso del sistema'}")
     for x in d.get("disco") or []:
-        di(f"\nDisco NVMe {x.get('n')}: enlace PCIe {x.get('v')}.0 x{x.get('a')} (el disco aguanta {x.get('vm')}.0 x{x.get('am')})")
+        di(f"\nDisco NVMe {x.get('n')}: " + (f"enlace PCIe {x['v']}.0 x{x.get('a')} (el disco aguanta {x.get('vm')}.0 x{x.get('am')})"
+                                          if x.get("v") else "Windows no dice a que velocidad va su enlace"))
         if x.get("v") and x.get("vm") and x["v"] < x["vm"] and x["v"] < 3:
             di("  Esta en una ranura lenta. Si la ranura M.2 de la placa quedo libre, ahi el enlace sube a 3.0 x4.")
     if d.get("plan"):
